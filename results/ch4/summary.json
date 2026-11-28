@@ -1,0 +1,46 @@
+{
+ "sensitivity": {
+  "6|45|condition_based|": {
+   "n": 36,
+   "cost_median": 220.0,
+   "leakage_kg_median": 39.849,
+   "n_gr_median": 22.0,
+   "n_re_median": 0.0,
+   "alarms_median": 0.0,
+   "seconds_median": 0.0,
+   "gap_max": null,
+   "status": [
+    "condition-based"
+   ]
+  },
+  "6|45|milp|capped": {
+   "n": 36,
+   "cost_median": 360.0,
+   "leakage_kg_median": 21.629,
+   "n_gr_median": 6.5,
+   "n_re_median": 3.0,
+   "alarms_median": 0.0,
+   "seconds_median": 284.839,
+   "gap_max": 0.2359,
+   "status": [
+    "0+0",
+    "0+1",
+    "1",
+    "2"
+   ]
+  },
+  "6|45|preventive|": {
+   "n": 36,
+   "cost_median": 150.0,
+   "leakage_kg_median": 40.104,
+   "n_gr_median": 15.0,
+   "n_re_median": 0.0,
+   "alarms_median": 0.0,
+   "seconds_median": 0.0,
+   "gap_max": null,
+   "status": [
+    "periodic"
+   ]
+  }
+ }
+}
