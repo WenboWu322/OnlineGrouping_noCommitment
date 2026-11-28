@@ -10,9 +10,9 @@ quotes comes from the files here; nothing is typed in by hand.
 | file | what it is |
 |---|---|
 | `online_grouping/ch4.py` | the scheduling model itself: parameters, instance generator, the MILP in sparse row form, two solver adapters (HiGHS through `scipy.optimize.milp`, optional Gurobi), the two-stage solve, and the two operator benchmarks |
-| `run_ch4_experiments.py` | runs the three experiments of the chapter and writes `results/ch4/{main,scale,sensitivity}.csv` plus `results/ch4/summary.json` |
+| `run_ch4_experiments.py` | runs the four experiments of the chapter (`--experiments main\|scale\|sensitivity\|leakfloor`) and writes `results/ch4/{main,scale,sensitivity,leakfloor}.csv` plus `results/ch4/summary.json` |
 | `online_grouping/ch4_artifacts.py` | figures (`fig_ch4_*.pdf`) and tables (`tab_ch4_*.tex`) built only from those CSVs; also prints the values the prose quotes |
-| `online_grouping/check_ch4_model.py` | checks the model-level claims of the chapter (equivalent formulations, Big-M values) and every number the chapter quotes against the CSVs |
+| `online_grouping/check_ch4_model.py` | checks the model-level claims of the chapter (equivalent formulations, Big-M values) and every number the chapter quotes against the CSVs; 394 checks, all passing on the committed results |
 
 ## What the code implements
 
@@ -37,12 +37,19 @@ Equivalent writings, all implemented and cross-checked by
 `check_ch4_model.py`:
 
 * no-overlap as a pairwise constraint (`compact=False`) or as a sliding
-  window (`compact=True`, the default);
+  window (`compact=True`, the default); note that the constraint forbids a
+  second start *inside* the duration of the first (`t < t_p < t + d`), which
+  is what the crew budget needs;
 * the leakage linearisation with the Big-M binary selector
   (`drop_form='binary'`) or with the single row of the chapter
   (`drop_form='two_row'`, the default);
 * the loose Big-M of the parameter table (`omega=3.6` bar) or a tight one
   (`omega=0.5` bar).
+
+`solve_min_leakage()` drops the allowance and minimises the leaked mass
+alone. It answers the feasibility question the chapter raises for the two
+cells with no plan: on those instances the least attainable leakage sits
+above the allowance, so the target, not the solver, is what fails.
 
 ## Running it
 
@@ -73,7 +80,10 @@ restricted academic licence accepts from `|I| = 5` upwards.
   intervention counts, alarms, solver status, gap and time.
 * `results/ch4/scale.csv` — larger instances under a hard time limit.
 * `results/ch4/sensitivity.csv` — allowance tightness, repair price,
-  crew availability, historical window, Big-M value.
+  crew availability (including one person short of a repair crew),
+  historical window, Big-M value.
+* `results/ch4/leakfloor.csv` — the least attainable leakage per cell with
+  the allowance dropped, and the cost of buying it.
 * `results/ch4/summary.json` — medians per cell, the aggregates the
   chapter quotes.
 * `results/figures/fig_ch4_{cost,leak,scale,sensitivity}.pdf`,
