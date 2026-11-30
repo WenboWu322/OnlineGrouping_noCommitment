@@ -329,7 +329,11 @@
       ],
       "status": "optimal",
       "objective": 2.0,
-      "fallback": false
+      "fallback": false,
+      "common_days": 1,
+      "capacity_bound": 2,
+      "mean_abs_shift": 1.43,
+      "max_abs_shift": 3
     },
     {
       "index": 2,
@@ -350,7 +354,11 @@
       ],
       "status": "optimal",
       "objective": 2.0,
-      "fallback": false
+      "fallback": false,
+      "common_days": 1,
+      "capacity_bound": 2,
+      "mean_abs_shift": 2.29,
+      "max_abs_shift": 4
     },
     {
       "index": 3,
@@ -371,7 +379,11 @@
       ],
       "status": "optimal",
       "objective": 2.0,
-      "fallback": false
+      "fallback": false,
+      "common_days": 3,
+      "capacity_bound": 2,
+      "mean_abs_shift": 2.86,
+      "max_abs_shift": 4
     }
   ]
 }

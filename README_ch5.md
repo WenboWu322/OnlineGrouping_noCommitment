@@ -1,19 +1,19 @@
 # Chapter 5 illustrative instance
 
 `online_grouping/ch5.py` reproduces the deterministic sliding-window
-grouping illustrated in Chapter 5 of the thesis, so that Figure 5.1
-(`fig_grouping_result.pdf`) and the numbers of the illustrative
-subsection come from code rather than from the notebook that produced the
-original draft.
+grouping illustrated in Chapter 5 of the thesis, so that the figures of the
+illustrative subsection (`fig_grouping_result.pdf`, Figure 5.1, and
+`fig_grouping_windows.pdf`, Figure 5.2) and the numbers quoted there come from
+code rather than from the notebook that produced the original draft.
 
 ## Run
 
 ```bash
 python3 -m online_grouping.ch5 --seed 4 --out results/ch5 \
-    --figure results/figures/fig_grouping_result.pdf
-# and copy the figure into the thesis:
-cp results/figures/fig_grouping_result.pdf \
-   ../thesis-overleaf/Thesis/figures/
+    --figure results/figures/fig_grouping_result.pdf \
+    --window-figure results/figures/fig_grouping_windows.pdf
+# and copy both figures into the thesis (sync_thesis_assets.sh does this too):
+cp results/figures/fig_grouping_*.pdf ../thesis-overleaf/Thesis/figures/
 ```
 
 Other seeds (`--seed 1, 17, 29, 57`, ...) give further instances of the
@@ -24,8 +24,11 @@ same family; the paper quotes seed 4.
 * threshold-generated input plan: one GR task per refilled cycle, with the
   first cycle at `ceil((p_i(0) - p_ref) / delta_i)`;
 * admissible execution days, eq. (5.18)-(5.19) of the chapter, with the
-  safe deadline of eq. (5.6) excluding the pressure-floor crossing day
-  (`ceil(crossing) - 1 - Delta_safe`);
+  safe deadline of eq. (5.6) as the chapter now writes it,
+  `floor(crossing) - Delta_safe`. The earlier code used
+  `ceil(crossing) - 1 - Delta_safe`; the two agree on this instance because no
+  crossing time falls exactly on an integer day, and every number below is
+  unchanged by the switch;
 * Model 1 window subproblems (cluster count minimisation subject to
   capacity `K_clus`), solved with Gurobi when the restricted licence
   allows, otherwise with `scipy.optimize.milp`;
@@ -54,6 +57,20 @@ reference date.
 | advanced / unchanged / delayed | 9 / 2 / 10 |
 | mean absolute displacement | 1.95 days (max 6) |
 | delay slack to the safe deadline | 6 to 28 days |
+
+Per window, which is what the per-window figure of the chapter shows
+(`ch5_illustrative_windows.csv`):
+
+| window | days | tasks | dispatch days | clusters | common admissible days | capacity bound | mean / max shift vs `tau0` at solve |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1-10 | 7 | 4, 7 | 3, 4 | 1 (day 6) | 2 | 1.43 / 3 |
+| 2 | 11-20 | 7 | 15, 19 | 5, 2 | 1 (day 15) | 2 | 2.29 / 4 |
+| 3 | 21-30 | 7 | 23, 25 | 2, 5 | 3 (days 24-26) | 2 | 2.86 / 4 |
+
+In every window the admissible sets of all seven tasks overlap, so the pressure
+never forces an extra visit; the capacity bound `ceil(7/5) = 2` is what forces
+it, and each window attains it. Eight of the 21 tasks have their admissible band
+cut from above by the safe deadline rather than by the last day of the window.
 
 The delay side dominates because advancement is capped at `Delta_adv = 3`
 days while the safety deadline leaves 6-28 days of slack; displacements in
@@ -84,5 +101,7 @@ instance-dependent: here it is negative.
 | --- | --- |
 | `results/ch5/ch5_illustrative.json` | instance, per-window records, per-task assignment, summary incl. leakage |
 | `results/ch5/ch5_illustrative_tasks.csv` | one row per task: base date, reference date at solve, assigned day, window, shift |
-| `results/ch5/ch5_illustrative_windows.csv` | one row per window: days, status, objective, cluster days |
+| `results/ch5/ch5_illustrative_domains.csv` | one row per task and window: window bounds, `tau0` at solve, advance bound, safe deadline, resulting admissible interval and its size, assigned day - the data the per-window figure is drawn from |
+| `results/ch5/ch5_illustrative_windows.csv` | one row per window: days, status, objective, cluster days, common admissible days, capacity bound, mean and max shift |
 | `results/figures/fig_grouping_result.pdf` | Figure 5.1 of the thesis |
+| `results/figures/fig_grouping_windows.pdf` | Figure 5.2 of the thesis: how each window moves its tasks onto shared dispatch days |

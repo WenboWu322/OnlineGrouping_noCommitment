@@ -72,6 +72,12 @@ class Task:
     assigned: int | None = None
     window: int | None = None
     tau0_at_solve: int | None = None
+    # admissible day set at the moment the task was fixed, kept for the
+    # per-window figure: the window-restricted interval [dom_lo, dom_hi] and
+    # the safe deadline that bounds it from above
+    dom_lo: int | None = None
+    dom_hi: int | None = None
+    safe: int | None = None
 
 
 def build_plan(inst: Ch5Instance) -> tuple[dict[str, float], dict[str, float],
@@ -104,18 +110,17 @@ def build_plan(inst: Ch5Instance) -> tuple[dict[str, float], dict[str, float],
     return p0, delta, tasks
 
 
-def safe_deadline(inst: Ch5Instance, delta: float, s: int, p_at_s: float) -> int:
-    """eq. (5.6) with the crossing day excluded.
+def safe_deadline(inst: Ch5Instance, delta: float, s: int, p_at_s: int) -> int:
+    """eq. (5.6): the latest admissible day before the pressure floor.
 
     ``s`` is the day the state is taken (0 for the first task, otherwise the
     committed execution date of the predecessor), ``p_at_s`` the pressure
     then.  The unmaintained trajectory reaches the floor at
-    ``s + (p_at_s - p_min) / delta``; the first integer day at or below the
-    floor is the ceiling of that quantity and is not admissible, so the
-    latest admissible day is one day earlier, less the safety margin.
+    ``s + (p_at_s - p_min) / delta``; the floor of that crossing time is the
+    last day still above the floor, and the safety margin is taken off it.
     """
     crossing = s + (p_at_s - inst.p_min) / delta
-    return int(np.ceil(crossing)) - 1 - inst.delta_safe
+    return int(np.floor(crossing)) - inst.delta_safe
 
 
 # ----------------------------------------------------------------------
@@ -132,6 +137,14 @@ class WindowRecord:
     status: str = ''
     objective: float | None = None
     fallback: bool = False
+    # diagnostics of one window, quoted by the chapter next to the per-window
+    # figure: the days all the admissible sets have in common, the capacity
+    # lower bound on the number of dispatch days, and how far the tasks moved
+    # from the reference date they had when the window was solved
+    common_days: int = 0
+    capacity_bound: int = 0
+    mean_abs_shift: float = 0.0
+    max_abs_shift: int = 0
 
 
 def run_ch5(inst: Ch5Instance, solver: str = 'auto'):
@@ -191,6 +204,12 @@ def run_ch5(inst: Ch5Instance, solver: str = 'auto'):
                 lo = t.tau0 - inst.delta_adv
                 domains[t.ident] = [d for d in window if lo <= d <= d_safe]
                 tau0[t.ident] = t.tau0
+                if domains[t.ident]:
+                    t.dom_lo, t.dom_hi = (domains[t.ident][0],
+                                          domains[t.ident][-1])
+                else:
+                    t.dom_lo, t.dom_hi = lo, d_safe
+                t.safe = d_safe
             spec = WindowSpec(tasks=[t.ident for t in selected], days=window,
                               domains=domains, tau0=tau0, announced={},
                               lock_until=None, objective='M1')
@@ -198,6 +217,11 @@ def run_ch5(inst: Ch5Instance, solver: str = 'auto'):
             rec.status, rec.objective = res.status, res.objective
             rec.tasks = [t.ident for t in selected]
             rec.clusters = list(res.clusters)
+            rec.capacity_bound = -(-len(selected) // inst.K_clus)
+            common = set(domains[selected[0].ident])
+            for t in selected[1:]:
+                common &= set(domains[t.ident])
+            rec.common_days = len(common)
             if res.status in ('optimal', 'time_limit') and res.assignment:
                 for t in selected:
                     executed[t.ident] = res.assignment.get(t.ident, t.tau0)
@@ -211,11 +235,14 @@ def run_ch5(inst: Ch5Instance, solver: str = 'auto'):
                 t.processed, t.window = True, index
                 t.tau0_at_solve = tau0[t.ident]
                 shift = executed[t.ident] - t.tau0
+                rec.mean_abs_shift += abs(shift)
+                rec.max_abs_shift = max(rec.max_abs_shift, abs(shift))
                 # eq. (5.32): translation of the successors of this compartment
                 for other in tasks:
                     if other.pmec == t.pmec and not other.processed \
                             and other.cycle > t.cycle:
                         other.tau0 += shift
+            rec.mean_abs_shift = round(rec.mean_abs_shift / len(selected), 2)
         records.append(rec)
 
         # eq. (5.33): adaptive advancement
@@ -350,14 +377,33 @@ def dump(out: Path, inst, tasks, by_id, executed, records, summary) -> None:
                          t.window,
                          (executed[t.ident] - t.tau_base
                           if t.ident in executed else '')])
+    with (out / 'ch5_illustrative_domains.csv').open('w', newline='') as fh:
+        wr = csv.writer(fh)
+        wr.writerow(['window', 'task', 'pmec', 'cycle', 'start', 'end',
+                     'tau0_at_solve', 'adv_lo', 'safe_deadline',
+                     'domain_lo', 'domain_hi', 'n_admissible_days', 'assigned'])
+        for t in tasks:
+            if t.window is None:
+                continue
+            rec = next(r for r in records if r.index == t.window)
+            wr.writerow([t.window, t.ident, t.pmec, t.cycle, rec.start,
+                         rec.end, t.tau0_at_solve,
+                         (t.tau0_at_solve or 0) - inst.delta_adv, t.safe,
+                         t.dom_lo, t.dom_hi,
+                         (t.dom_hi - t.dom_lo + 1
+                          if t.dom_lo is not None else 0),
+                         executed.get(t.ident)])
     with (out / 'ch5_illustrative_windows.csv').open('w', newline='') as fh:
         wr = csv.writer(fh)
         wr.writerow(['window', 'start', 'end', 'status', 'objective',
-                     'fallback', 'n_tasks', 'n_clusters', 'cluster_days'])
+                     'fallback', 'n_tasks', 'n_clusters', 'cluster_days',
+                     'common_days', 'capacity_bound', 'mean_abs_shift',
+                     'max_abs_shift'])
         for r in records:
             wr.writerow([r.index, r.start, r.end, r.status, r.objective,
                          r.fallback, len(r.tasks), len(r.clusters),
-                         ' '.join(str(d) for d in r.clusters)])
+                         ' '.join(str(d) for d in r.clusters), r.common_days,
+                         r.capacity_bound, r.mean_abs_shift, r.max_abs_shift])
 
 
 # ----------------------------------------------------------------------
@@ -444,6 +490,119 @@ def figure(inst: Ch5Instance, tasks, executed, records, out: Path) -> None:
 
 
 
+def window_figure(inst: Ch5Instance, tasks, executed, records,
+                  out: Path) -> None:
+    r"""One panel per sliding window of Algorithm 5.1.
+
+    Each panel shows how the window that owns those tasks moves them onto a
+    small number of shared dispatch days: for every task the band is the set
+    of admissible days it had at the moment the window was solved (the window
+    itself restricted by the advance bound $\\tau_n^0-\\Delta^{adv}$ and by the
+    safe deadline), the open marker is its reference date then, the filled
+    marker the day the window assigned, and the green and red ticks are those
+    two bounds. The shaded columns are the dispatch days the window opened,
+    numbered by the size of the cluster; the panel colour is the window colour
+    used by Figure of the same instance.
+    """
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
+    by_id = {t.ident: t for t in tasks}
+    colours = plt.get_cmap('tab10')
+
+    def label(t: Task) -> str:
+        return f"C{int(t.pmec.split('_')[1])}\u00b7{t.cycle + 1}"
+
+    n = len(records)
+    fig, axes = plt.subplots(n, 1, figsize=(7.2, 2.15 * n), sharex=True)
+    if n == 1:
+        axes = [axes]
+
+    for ax, rec in zip(axes, records):
+        col = colours(rec.index % 10)
+        rows = sorted(rec.tasks,
+                      key=lambda tid: (by_id[tid].tau0_at_solve, tid))
+        ypos = {tid: len(rows) - k for k, tid in enumerate(rows)}
+        ax.axvspan(rec.start - 0.5, rec.end + 0.5, color=col, alpha=0.05,
+                   zorder=0)
+        ax.grid(axis='x', color='0.92', linewidth=0.5)
+
+        per_day: dict[int, list[str]] = {}
+        for tid in rec.tasks:
+            per_day.setdefault(by_id[tid].assigned, []).append(tid)
+        for day, group in sorted(per_day.items()):
+            ax.axvspan(day - 0.45, day + 0.45, color=col, alpha=0.18,
+                       zorder=1)
+            ax.plot([day, day], [0.3, len(rows) + 0.4], color=col, lw=0.7,
+                    linestyle=(0, (3, 2)), zorder=2)
+            ax.annotate(f'{len(group)}', (day, len(rows) + 0.7), ha='center',
+                        fontsize=7, color=col, fontweight='bold')
+
+        for tid in rows:
+            t, y = by_id[tid], ypos[tid]
+            ax.plot([t.dom_lo, t.dom_hi], [y, y], color='0.82', lw=3.0,
+                    solid_capstyle='butt', zorder=2)
+            for x in (t.dom_lo, t.dom_hi):
+                ax.plot([x, x], [y - 0.22, y + 0.22], color='0.6', lw=0.7,
+                        zorder=3)
+            ax.plot(t.tau0_at_solve - inst.delta_adv, y, '|', color='tab:green',
+                    ms=6, mew=1.0, zorder=3)
+            ax.plot(t.safe, y, '|', color='tab:red', ms=6, mew=1.0, zorder=3)
+            ax.plot(t.tau0_at_solve, y, 'o', mfc='white', mec='0.35', ms=5,
+                    zorder=4)
+            if t.assigned != t.tau0_at_solve:
+                ax.annotate('', xy=(t.assigned, y),
+                            xytext=(t.tau0_at_solve, y),
+                            arrowprops=dict(arrowstyle='->', color='0.5',
+                                            lw=0.7, shrinkA=3, shrinkB=3),
+                            zorder=3)
+                ax.annotate(f'{t.assigned - t.tau0_at_solve:+d}',
+                            (t.assigned, y + 0.26), fontsize=5.5, color='0.35',
+                            ha='center', zorder=5)
+            ax.plot(t.assigned, y, 'o', color=col, ms=5.5, zorder=5)
+
+        ax.set_yticks(list(ypos.values()), [label(by_id[t]) for t in rows],
+                      fontsize=7)
+        ax.set_ylim(0.3, len(rows) + 1.3)
+        ax.set_title(f'window {rec.index} \u00b7 days {rec.start}\u2013{rec.end} '
+                     f'\u00b7 {len(rec.tasks)} tasks \u2192 '
+                     f'{len(rec.clusters)} dispatch days '
+                     f'({", ".join(str(c) for c in rec.clusters)}) '
+                     f'\u00b7 clusters '
+                     f"{'+'.join(str(len(per_day[d])) for d in sorted(per_day))}"
+                     f' at capacity $K^{{\\mathrm{{clus}}}}={inst.K_clus}$',
+                     fontsize=8)
+
+    axes[-1].set_xlabel('day of the planning horizon', fontsize=8)
+    axes[0].set_xlim(0.2, inst.T + 0.8)
+    axes[0].set_xticks(range(1, inst.T + 1, 2))
+
+    handles = [
+        plt.Rectangle((0, 0), 1, 1, color=colours(1 % 10), alpha=0.05,
+                      label='the window being solved'),
+        plt.Rectangle((0, 0), 1, 1, color=colours(1 % 10), alpha=0.18,
+                      label='dispatch day opened by the window'),
+        plt.Line2D([], [], color='0.82', lw=3.0, label='admissible days'),
+        plt.Line2D([], [], marker='o', linestyle='', mfc='white', mec='0.35',
+                   ms=5, label='reference date $\\tau_n^0$ at solve'),
+        plt.Line2D([], [], marker='o', linestyle='', color=colours(1 % 10),
+                   ms=5.5, label='day assigned by the window'),
+        plt.Line2D([], [], marker='|', linestyle='', color='tab:green', ms=6,
+                   label=f'advance bound $\\tau_n^0-\\Delta^{{\\mathrm{{adv}}}}$'),
+        plt.Line2D([], [], marker='|', linestyle='', color='tab:red', ms=6,
+                   label='safe deadline'),
+        plt.Line2D([], [], color='0.5', lw=0.8, label='task moved'),
+    ]
+    fig.legend(handles=handles, loc='lower center', ncol=4, fontsize=6.5,
+               frameon=False, bbox_to_anchor=(0.5, -0.04))
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, bbox_inches='tight')
+    plt.close(fig)
+
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--seed', type=int, default=7)
@@ -454,6 +613,7 @@ def main(argv=None) -> None:
     ap.add_argument('--rate-high', type=float, default=0.030)
     ap.add_argument('--out', default='results/ch5')
     ap.add_argument('--figure', default='')
+    ap.add_argument('--window-figure', default='')
     ap.add_argument('--thesis-figures', default='')
     args = ap.parse_args(argv)
 
@@ -472,12 +632,19 @@ def main(argv=None) -> None:
                     'proportional'), 3)
     summary['leaked_mass_proportional_grouped'] = round(
         leaked_mass(inst, delta, executed, 'proportional'), 3)
+    made = []
     if args.figure:
         figure(inst, tasks, executed, records, Path(args.figure))
+        made.append(Path(args.figure))
         print(f'wrote {args.figure}')
+    if args.window_figure:
+        window_figure(inst, tasks, executed, records, Path(args.window_figure))
+        made.append(Path(args.window_figure))
+        print(f'wrote {args.window_figure}')
     if args.thesis_figures:
-        shutil.copy(Path(args.figure), Path(args.thesis_figures))
-        print(f'copied to {args.thesis_figures}')
+        for p in made:
+            shutil.copy(p, Path(args.thesis_figures) / p.name)
+            print(f'copied {p.name} to {args.thesis_figures}')
     dump(Path(args.out), inst, tasks, by_id, executed, records, summary)
     print(json.dumps(summary, indent=2))
 
