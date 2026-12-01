@@ -432,16 +432,17 @@ def figure(inst: Ch5Instance, tasks, executed, records, out: Path) -> None:
         ax.set_xticks(range(1, inst.T + 1, 2))
         ax.set_xlim(0.2, inst.T + 0.8)
         ax.set_ylim(0.4, len(ids) + 0.8)
-        ax.set_yticks(list(ypos.values()), [i.replace('PMEC_', 'C')
-                                           for i in ids], fontsize=7)
-        ax.set_xlabel('day of the planning horizon', fontsize=8)
+        ax.set_yticks(list(ypos.values()),
+                           [f'PMEC {int(i.split(chr(95))[1])}' for i in ids],
+                           fontsize=7)
+        ax.set_xlabel('Day of the planning horizon', fontsize=8)
         ax.grid(axis='x', color='0.9', linewidth=0.5)
         for i in ids:
             ax.plot([0.4, inst.T + 0.6], [ypos[i]] * 2, color='0.85',
                     linewidth=0.7, zorder=1)
 
     ax = axes[0]
-    ax.set_title(f'input plan: {len(tasks)} GR tasks', fontsize=9)
+    ax.set_title(f'Input plan: {len(tasks)} GR tasks', fontsize=9)
     for t in tasks:
         ax.plot(t.tau_base, ypos[t.pmec], 'o', color='0.35', markersize=5,
                 zorder=3)
@@ -471,16 +472,16 @@ def figure(inst: Ch5Instance, tasks, executed, records, out: Path) -> None:
                     markeredgecolor='0.6', markersize=5, zorder=3)
         ax.plot(day, ypos[t.pmec], 'o', color=col, markersize=5.5, zorder=4)
     n_win = len({t.window for t in tasks if t.window})
-    ax.set_title(f'after grouping: {len(per_day)} dispatch days, '
+    ax.set_title(f'After grouping: {len(per_day)} dispatch days, '
                  f'{n_win} windows', fontsize=9)
 
     handles = [plt.Line2D([], [], marker='o', linestyle='', color=colours(w % 10),
-                          label=f'fixed in window {w}')
+                          label=f'Fixed in window {w}')
                for w in sorted({t.window for t in tasks if t.window})]
     handles.append(plt.Line2D([], [], marker='o', linestyle='', color='0.35',
-                              label='input reference date'))
+                              label='Input reference date'))
     handles.append(plt.Line2D([], [], color='0.55', linewidth=0.8,
-                              label='date moved'))
+                              label='Date moved'))
     fig.legend(handles=handles, loc='lower center', ncol=4, fontsize=7,
                frameon=False, bbox_to_anchor=(0.5, -0.02))
     fig.tight_layout(rect=(0, 0.06, 1, 1))
@@ -512,7 +513,7 @@ def window_figure(inst: Ch5Instance, tasks, executed, records,
     colours = plt.get_cmap('tab10')
 
     def label(t: Task) -> str:
-        return f"C{int(t.pmec.split('_')[1])}\u00b7{t.cycle + 1}"
+        return f"PMEC {int(t.pmec.split('_')[1])}\u00b7{t.cycle + 1}"
 
     n = len(records)
     fig, axes = plt.subplots(n, 1, figsize=(7.2, 2.15 * n), sharex=True)
@@ -565,7 +566,7 @@ def window_figure(inst: Ch5Instance, tasks, executed, records,
         ax.set_yticks(list(ypos.values()), [label(by_id[t]) for t in rows],
                       fontsize=7)
         ax.set_ylim(0.3, len(rows) + 1.3)
-        ax.set_title(f'window {rec.index} \u00b7 days {rec.start}\u2013{rec.end} '
+        ax.set_title(f'Window {rec.index} \u00b7 Days {rec.start}\u2013{rec.end} '
                      f'\u00b7 {len(rec.tasks)} tasks \u2192 '
                      f'{len(rec.clusters)} dispatch days '
                      f'({", ".join(str(c) for c in rec.clusters)}) '
@@ -574,25 +575,25 @@ def window_figure(inst: Ch5Instance, tasks, executed, records,
                      f' at capacity $K^{{\\mathrm{{clus}}}}={inst.K_clus}$',
                      fontsize=8)
 
-    axes[-1].set_xlabel('day of the planning horizon', fontsize=8)
+    axes[-1].set_xlabel('Day of the planning horizon', fontsize=8)
     axes[0].set_xlim(0.2, inst.T + 0.8)
     axes[0].set_xticks(range(1, inst.T + 1, 2))
 
     handles = [
         plt.Rectangle((0, 0), 1, 1, color=colours(1 % 10), alpha=0.05,
-                      label='the window being solved'),
+                      label='Window being solved'),
         plt.Rectangle((0, 0), 1, 1, color=colours(1 % 10), alpha=0.18,
-                      label='dispatch day opened by the window'),
-        plt.Line2D([], [], color='0.82', lw=3.0, label='admissible days'),
+                      label='Dispatch day opened by the window'),
+        plt.Line2D([], [], color='0.82', lw=3.0, label='Admissible days'),
         plt.Line2D([], [], marker='o', linestyle='', mfc='white', mec='0.35',
-                   ms=5, label='reference date $\\tau_n^0$ at solve'),
+                   ms=5, label='Reference date $\\tau_n^0$ at solve'),
         plt.Line2D([], [], marker='o', linestyle='', color=colours(1 % 10),
-                   ms=5.5, label='day assigned by the window'),
+                   ms=5.5, label='Day assigned by the window'),
         plt.Line2D([], [], marker='|', linestyle='', color='tab:green', ms=6,
-                   label=f'advance bound $\\tau_n^0-\\Delta^{{\\mathrm{{adv}}}}$'),
+                   label=f'Advance bound $\\tau_n^0-\\Delta^{{\\mathrm{{adv}}}}$'),
         plt.Line2D([], [], marker='|', linestyle='', color='tab:red', ms=6,
-                   label='safe deadline'),
-        plt.Line2D([], [], color='0.5', lw=0.8, label='task moved'),
+                   label='Safe deadline'),
+        plt.Line2D([], [], color='0.5', lw=0.8, label='Task moved'),
     ]
     fig.legend(handles=handles, loc='lower center', ncol=4, fontsize=6.5,
                frameon=False, bbox_to_anchor=(0.5, -0.04))
