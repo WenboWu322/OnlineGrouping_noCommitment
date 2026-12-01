@@ -512,8 +512,13 @@ def window_figure(inst: Ch5Instance, tasks, executed, records,
     by_id = {t.ident: t for t in tasks}
     colours = plt.get_cmap('tab10')
 
+    # rows are labelled and ordered exactly as in figure(): one label per
+    # \ac{PMEC}, PMEC 1 at the top; a window owns at most one task per PMEC,
+    # so no further disambiguation is needed
+    rank = {p: k for k, p in enumerate(inst.pmec_ids())}
+
     def label(t: Task) -> str:
-        return f"PMEC {int(t.pmec.split('_')[1])}\u00b7{t.cycle + 1}"
+        return f"PMEC {int(t.pmec.split('_')[1])}"
 
     n = len(records)
     fig, axes = plt.subplots(n, 1, figsize=(7.2, 2.15 * n), sharex=True)
@@ -523,7 +528,8 @@ def window_figure(inst: Ch5Instance, tasks, executed, records,
     for ax, rec in zip(axes, records):
         col = colours(rec.index % 10)
         rows = sorted(rec.tasks,
-                      key=lambda tid: (by_id[tid].tau0_at_solve, tid))
+                      key=lambda tid: (rank[by_id[tid].pmec],
+                                       by_id[tid].cycle))
         ypos = {tid: len(rows) - k for k, tid in enumerate(rows)}
         ax.axvspan(rec.start - 0.5, rec.end + 0.5, color=col, alpha=0.05,
                    zorder=0)
@@ -577,7 +583,9 @@ def window_figure(inst: Ch5Instance, tasks, executed, records,
 
     axes[-1].set_xlabel('Day of the planning horizon', fontsize=8)
     axes[0].set_xlim(0.2, inst.T + 0.8)
-    axes[0].set_xticks(range(1, inst.T + 1, 2))
+    axes[0].set_xticks(range(1, inst.T + 1, 1))
+    for ax in axes:
+        ax.tick_params(axis='x', labelsize=6)
 
     handles = [
         plt.Rectangle((0, 0), 1, 1, color=colours(1 % 10), alpha=0.05,
