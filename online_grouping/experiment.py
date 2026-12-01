@@ -120,7 +120,7 @@ def run_matrix(variants: dict[str, ScenarioConfig], seeds: range,
                           flush=True)
     else:
         for i, (d, pname) in enumerate(tasks, 1):
-            rows.append(_one(d, pname))
+            rows.append(_one((d, pname)))
             if i % 50 == 0:
                 print(f'  {i}/{len(tasks)} ({time.perf_counter()-t0:.0f}s)',
                       flush=True)

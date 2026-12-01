@@ -34,6 +34,12 @@ class WindowSpec:
     announced: dict[str, int] = field(default_factory=dict)
     lock_until: int | None = None       # announced dates <= this are frozen
     objective: str = 'M2'               # 'M2' economic, 'M1' cluster count
+    # tasks already placed on a day outside this window (rolling horizons can
+    # overlap); they consume capacity on that day but are not re-decided here
+    used: dict[int, int] = field(default_factory=dict)
+
+    def free(self, t: int, cfg) -> int:
+        return cfg.scenario.K_clus - self.used.get(t, 0)
 
     def locked(self) -> dict[str, int]:
         if self.lock_until is None:
@@ -123,7 +129,7 @@ def _solve_gurobi(spec: WindowSpec, cfg) -> SolveResult:
     for t in spec.days:
         col = [x[(n, t)] for n in spec.tasks if t in spec.domains[n]]
         if col:
-            m.addConstr(gp.quicksum(col) <= cfg.scenario.K_clus * y[t],
+            m.addConstr(gp.quicksum(col) <= spec.free(t, cfg) * y[t],
                         name=f'cap_{t}')
             m.addConstr(gp.quicksum(col) >= y[t], name=f'act_{t}')
         else:
@@ -176,14 +182,20 @@ def _solve_scipy(spec: WindowSpec, cfg) -> SolveResult:
 
     obj = np.zeros(nvars)
     for (n, t), k in pidx.items():
-        c = spec.penalty(n, t, cfg)
-        if spec.objective == 'M2':
+        if spec.objective == 'M1':
+            # Model 1 counts activated clusters only, eq. (5.23): the x
+            # coefficients stay zero so that no shift preference enters
+            obj[k] = 0.0
+        else:
+            c = spec.penalty(n, t, cfg)
             c += spec.stability(n, t, cfg)
-        obj[k] = c
+            obj[k] = c
     if spec.objective == 'M2':
         # one setup cost per activated cluster (minimisation form of
         # Chapter 5 eq. (eq:m2-obj))
         obj[len(pairs):] = cfg.scenario.c_set
+    elif spec.objective == 'M1':
+        obj[len(pairs):] = 1.0
     fixed = spec.locked()
     big = 1e6
     for n, t in fixed.items():
@@ -200,7 +212,7 @@ def _solve_scipy(spec: WindowSpec, cfg) -> SolveResult:
         for n in spec.tasks:
             if t in spec.domains[n]:
                 row[pidx[(n, t)]] = 1.0
-        row[yidx[t]] = -cfg.scenario.K_clus
+        row[yidx[t]] = -spec.free(t, cfg)
         rows.append(row); lo.append(-np.inf); hi.append(0.0)
         row2 = np.zeros(nvars)
         for n in spec.tasks:
@@ -245,7 +257,7 @@ def _true_objective(spec: WindowSpec, cfg, assign: dict[str, int],
 def greedy_assignment(spec: WindowSpec, cfg) -> SolveResult:
     """Chapter 5 strategy M3: earliest feasible day, capacity respecting."""
     start = time.perf_counter()
-    used: dict[int, int] = {t: 0 for t in spec.days}
+    used: dict[int, int] = {t: spec.used.get(t, 0) for t in spec.days}
     assign: dict[str, int] = {}
     for n in sorted(spec.tasks, key=lambda m: (spec.tau0[m], m)):
         cands = [t for t in spec.domains[n] if used[t] < cfg.scenario.K_clus]

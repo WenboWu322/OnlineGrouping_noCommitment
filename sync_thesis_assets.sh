@@ -26,6 +26,9 @@ for f in fig_grouping_result.pdf fig_grouping_windows.pdf; do
     cp -v "results/figures/$f" "$THESIS/Thesis/figures/"
   fi
 done
+# The Chapter 5 comparative-study figures (results/figures/fig_ch5_*.pdf,
+# from run_ch5_study.py) are deliberately NOT synced: the thesis still uses
+# the notebook-family figures until the text is rewritten around them.
 # Chapter 3 figures: the real-data extracts, never edited by hand. Only the
 # three the chapter includes; fig_data_fleet.pdf stays here as a diagnostic.
 for f in monitoring slopes quality; do
