@@ -14,6 +14,7 @@ import numpy as np
 from scipy.stats import norm
 
 from . import metrics, process
+from .config import trigger_names
 from .filter import TrendFilter
 from .grouping import WindowSpec, greedy_assignment, solve_window
 from .metrics import cost_metrics
@@ -31,12 +32,16 @@ class Strategy:
     detect: bool = True           # robust update and event handling
     clairvoyant: bool = False     # perfect physical knowledge (oracle)
     creation: str = 'proactive'   # 'proactive' (forecast horizon) | 'reactive' (alarm)
-    periodic_days: int = 7
+    periodic_days: int | None = None   # L^per override; None -> policy.replan_max_interval
     lead: int | None = None       # override of scenario.lead_days
+    # Replanning triggers used by the 'event' mode; None -> policy.triggers.
+    # 'periodic' and 'daily' in replan name the coarse mode and override this.
+    triggers: str | None = None
 
     def key(self) -> tuple:
         return (self.grouping, self.replan, self.window, self.stability,
-                self.detect, self.clairvoyant, self.periodic_days, self.lead)
+                self.detect, self.clairvoyant, self.periodic_days, self.lead,
+                self.triggers)
 
 
 @dataclass
@@ -52,6 +57,15 @@ class PendingTask:
     anchor: int | None = None
     tau0_at_solve: int | None = None
     status: str = 'pending'       # pending | executed | dropped
+
+
+# Mechanical conditions that are not a design choice but a bookkeeping need:
+# there is no plan before the first solve, a task in the window without a date
+# must eventually get one, and a retained date already past its reference date
+# must be dealt with.  The Chapter 5 family (``replan='periodic'``, 'daily')
+# has always carried them; the reduced Chapter 6 event set does not, and relies
+# on the risk-margin condition to catch the same situations.
+BOOKKEEPING_TRIGGERS = ('initial', 'unassigned', 'overdue')
 
 
 class Forecaster:
@@ -189,6 +203,14 @@ class RunResult:
     forecast_log: list[dict] = field(default_factory=list)
     fallback_log: list[dict] = field(default_factory=list)
     event_log: list[dict] = field(default_factory=list)
+    # tasks that made the risk-margin condition (Section 6.4.2, condition 4)
+    # fire, one record per task and solve.  Kept apart from event_log, which
+    # holds the filter's own event classification and is rebuilt at the end of
+    # the run.
+    risk_log: list[dict] = field(default_factory=list)
+    # comma-separated trigger conditions that applied to this run, as resolved by
+    # OnlineRunner._triggers(); recorded so an artifact states what it did
+    triggers_effective: str = ''
 
 
 class OnlineRunner:
@@ -212,6 +234,10 @@ class OnlineRunner:
         self._cycles = {pid: 0 for pid in self.world.ids}
         self._self_refill: dict[str, int] = {}
         self.res: RunResult = RunResult(strategy.name, cfg.seed)
+        # The set that actually applies to this run.  A strategy may override
+        # policy.triggers, so the configuration value alone does not describe
+        # what the run does; artifacts record this string instead.
+        self.res.triggers_effective = ','.join(self._triggers())
         self.FORECAST_LEADS = (1, 5, 10, 20, 40, 60)
         self.last_solve_day: int | None = None
         self.trace = set(trace or ())
@@ -503,6 +529,12 @@ class OnlineRunner:
                                               n_active=len(active),
                                               n_deferred=len(deferred)))
             return
+        # diagnostics of the risk-margin condition, so that a re-solve can be
+        # traced back to the tasks that caused it
+        at_risk = (self._at_risk(day, active + overdue)
+                   if 'margin' in self._triggers() else [])
+        for r in at_risk:
+            self.res.risk_log.append(dict(day=day, **r))
 
         spec = self._build(day, active, window)
         status, assign = 'optimal', {}
@@ -542,6 +574,7 @@ class OnlineRunner:
                                         gap=gap, seconds=secs, model=model,
                                         n_tasks=len(active), n_days=len(window),
                                         n_deferred=len(deferred),
+                                        n_at_risk=len(at_risk),
                                         reasons=';'.join(reasons)))
         if status == 'infeasible':
             for t in active:
@@ -590,35 +623,112 @@ class OnlineRunner:
             assigned=task.assigned))
 
     # ------------------------------------------------------------------
-    def _trigger(self, day: int, pending: list[PendingTask]) -> list[str]:
+    def _triggers(self) -> tuple[str, ...]:
+        """Trigger conditions enabled for this strategy.
+
+        The two coarse modes keep their historical meaning and are not filtered
+        by ``policy.triggers``: ``daily`` solves every day, and ``periodic``
+        ages the plan while keeping the mechanical conditions
+        (:data:`BOOKKEEPING_TRIGGERS`) that the Chapter 5 family has always had.
+        ``none`` never re-solves, and reports itself as such rather than as a
+        trigger set, so that the recorded string is never misleading
+        (:meth:`_trigger` handles it separately).
+
+        ``event`` consults the configured set, which is how Chapter 6
+        Section 6.4.2 is varied in the study -- and that is why the reduction of
+        the default is a change to the published Chapter 6 numbers: every event
+        arm of the Chapter 6 matrix (``S3``, ``S4``, ``S5_proposed``,
+        ``O1_oracle``) follows it, deliberately, because Section 6.4.2 defines
+        the trigger set of the *method*, and the information-value and oracle
+        comparisons only mean something inside one trigger set.  Pinning the set
+        reproduces the committed artifacts; see ``run_experiments.sh``.
+
+        The Chapter 4 and Chapter 5 studies are structurally untouched: they go
+        through ``grouping.solve_window`` in ``ch5.py`` and never reach this
+        method, so the Chapter 5 arm semantics cannot drift with the default.
+        A strategy may still pin its own set via ``Strategy.triggers``.
+        """
+        if self.strategy.replan == 'daily':
+            return ('daily',)
+        if self.strategy.replan == 'none':
+            return ('none',)
+        if self.strategy.replan == 'periodic':
+            return ('periodic',) + BOOKKEEPING_TRIGGERS
+        return trigger_names(self.strategy.triggers or self.cfg.policy.triggers)
+
+    def _max_interval(self) -> int:
+        """L^per, the maximum age of the plan (condition 6)."""
+        return (self.strategy.periodic_days
+                if self.strategy.periodic_days is not None
+                else self.cfg.policy.replan_max_interval)
+
+    def _at_risk(self, day: int, pending: list[PendingTask]) -> list[dict]:
+        """Condition 4 of Section 6.4.2, measured in days.
+
+        A task is at risk when the slack between the earliest day on which the
+        work could still be carried out and its last admissible day has fallen
+        to m^risk = ``policy.risk_margin_days``.  For a task that already has a
+        planned day the slack is ``deadline - planned``; for a task without one
+        it is ``deadline - earliest feasible``.  The second form is what makes
+        the reduced trigger set operational: a compartment whose predicted
+        pressure is about to fall through the safety margin raises the trigger
+        even though no date has been assigned to it yet.
+
+        In days rather than bar because the admissible set is already the
+        pressure-based object: the deadline is the day on which the
+        chance-constrained lower bound reaches p_min, so a day slack is the
+        pressure margin divided by the estimated leak rate.
+        """
         s, pol = self.cfg.scenario, self.cfg.policy
+        out = []
+        for t in pending:
+            if t.deadline is None:
+                continue
+            if t.assigned is not None:
+                ref, base = t.assigned, 'planned'
+            else:
+                earliest = day + self.lead
+                if t.tau0 is not None:
+                    earliest = max(earliest, t.tau0 - s.delta_adv)
+                ref, base = earliest, 'earliest_feasible'
+            slack = t.deadline - ref
+            if slack <= pol.risk_margin_days:
+                out.append(dict(pmec=t.pmec, task_id=t.task_id, slack=slack,
+                                deadline=t.deadline, reference=ref,
+                                reference_basis=base, assigned=t.assigned,
+                                tau0=t.tau0))
+        return out
+
+    def _trigger(self, day: int, pending: list[PendingTask]) -> list[str]:
+        pol = self.cfg.policy
         if not pending and self.strategy.replan != 'none':
             return []
         if self.strategy.replan == 'none':
             return ['offline'] if day == 0 else []
+        enabled = self._triggers()
         reasons: list[str] = []
-        if self.last_solve_day is None:
-            reasons.append('initial')
-        if self.strategy.replan == 'daily':
+        if 'daily' in enabled:
             reasons.append('daily')
-        elif self.strategy.replan == 'periodic':
-            if (self.last_solve_day is None
-                    or day - self.last_solve_day >= self.strategy.periodic_days):
-                reasons.append('periodic')
-        if any(t.assigned is None for t in pending):
+        if 'periodic' in enabled and (self.last_solve_day is None
+                                      or day - self.last_solve_day >= self._max_interval()):
+            reasons.append('periodic')
+        if 'initial' in enabled and self.last_solve_day is None:
+            reasons.append('initial')
+        if 'unassigned' in enabled and any(t.assigned is None for t in pending):
             reasons.append('unassigned')
-        if any(t.tau0 is not None and t.tau0 <= day for t in pending):
+        if 'overdue' in enabled and any(t.tau0 is not None and t.tau0 <= day
+                                        for t in pending):
             reasons.append('overdue')
-        if self.strategy.replan == 'event':
+        if 'drift' in enabled:
             for t in pending:
-                if t.deadline is not None and t.assigned is not None \
-                        and t.deadline - t.assigned <= pol.risk_margin_days:
-                    reasons.append('margin')
                 # new information since the previous solve, not since the
                 # task was first created
                 if t.tau0 is not None and t.tau0_at_solve is not None \
                         and abs(t.tau0 - t.tau0_at_solve) >= pol.replan_drift_days:
                     reasons.append('drift')
+                    break
+        if 'margin' in enabled and self._at_risk(day, pending):
+            reasons.append('margin')
         return list(dict.fromkeys(reasons))
 
     def _window(self, day: int) -> list[int]:

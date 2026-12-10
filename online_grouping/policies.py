@@ -12,6 +12,18 @@ S6           S5 with daily re-solve (upper bound on adaptivity)
 S7           static plan, never re-optimised (open-loop Chapter 5 usage)
 O1           clairvoyant online re-planning (regret reference)
 ===========  ============================================================
+
+S5 is event-triggered with the trigger set of Section 6.4.2 kept after the
+reduction, that is ``margin`` (condition 4, small risk margin) and ``periodic``
+(condition 6, maximum interval).  The arms below with an explicit ``triggers``
+argument vary that set and are not (yet) part of the thesis tables:
+
+===================  ==================================================
+S5_full              the configuration used before the reduction: all of
+                     initial, unassigned, overdue, margin and drift
+S5_margin_only       condition 4 alone
+S5_periodic_only     condition 6 alone
+===================  ==================================================
 """
 from __future__ import annotations
 
@@ -20,6 +32,13 @@ from .controller import Strategy
 # Chapter 5 window parameters used by the "nominal" window family.
 _NOMINAL = dict(window='nominal', stability=False, detect=True)
 _RISK = dict(window='risk', stability=False, detect=True)
+# The trigger arms share everything with S5 except the trigger set.
+_PROPOSED = dict(grouping='M2', window='risk', stability=True)
+
+# Trigger set used by the study before Section 6.4.2 was reduced.  Kept so the
+# committed results stay reproducible: S5_full reproduces the old S5 exactly
+# (checked by online_grouping/trigger_study.py --block verify).
+TRIGGERS_FULL = 'initial,unassigned,overdue,margin,drift'
 
 
 def strategies() -> list[Strategy]:
@@ -29,16 +48,20 @@ def strategies() -> list[Strategy]:
         Strategy('S2_periodic', grouping='M2', replan='periodic', **_NOMINAL),
         Strategy('S3_event_ch5win', grouping='M2', replan='event', **_NOMINAL),
         Strategy('S4_event_riskwin', grouping='M2', replan='event', **_RISK),
-        Strategy('S5_proposed', grouping='M2', replan='event',
-                 window='risk', stability=True),
-        Strategy('S6_daily', grouping='M2', replan='daily',
-                 window='risk', stability=True),
-        Strategy('S7_static', grouping='M2', replan='none', **_NOMINAL),
-        Strategy('O2_offline_clair', grouping='M2', replan='none',
+        # triggers = None -> policy.triggers, now 'margin,periodic'
+        Strategy('S5_proposed', replan='event', **_PROPOSED),
+        Strategy('S6_daily', replan='daily', **_PROPOSED),
+        Strategy('S7_static', replan='none', **_NOMINAL),
+        Strategy('O2_offline_clair', replan='none',
                  window='risk', clairvoyant=True, stability=False,
                  creation='proactive', detect=False),
-        Strategy('O1_oracle', grouping='M2', replan='event', window='risk',
+        Strategy('O1_oracle', replan='event', window='risk',
                  stability=True, clairvoyant=True),
+        # --- trigger-set arms (Section 6.4.2 reduction) ----------------
+        Strategy('S5_full', replan='event', triggers=TRIGGERS_FULL, **_PROPOSED),
+        Strategy('S5_margin_only', replan='event', triggers='margin', **_PROPOSED),
+        Strategy('S5_periodic_only', replan='event', triggers='periodic',
+                 **_PROPOSED),
     ]
 
 

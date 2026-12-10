@@ -50,6 +50,8 @@ KEY_METRICS = ('total_cost', 'dispatches', 'interventions', 'setup_cost',
                'shift_penalty', 'emergency_cost', 'below_ref_days',
                'below_min_days', 'unserviced_alarms', 'min_pressure',
                'plan_changes', 'solver_calls', 'solver_seconds',
+               'solved_days', 'solved_share', 'mean_gap_solves',
+               'max_gap_solves', 'n_at_risk_events',
                'mae_reference', 'tasks_per_dispatch', 'max_shift',
                'share_delayed', 'emergency',
                'picp_0.01', 'picp_0.05', 'picp_0.1', 'picp_0.25',
@@ -66,6 +68,12 @@ def _one(task) -> dict:
     run = OnlineRunner(cfg, world, strategy).run()
     row = dict(variant=cfg_dict['variant'], seed=cfg.seed, policy=policy_name,
                wall_seconds=time.perf_counter() - start)
+    # The trigger set is part of what a run is: since Section 6.4.2 made it a
+    # configuration item, the same scenario and seed can legitimately give
+    # different numbers, so every row states the set it was run with.  It is
+    # read back from the runner, not from the configuration, because a strategy
+    # may pin its own set (S5_full does).
+    row['triggers'] = run.triggers_effective
     row.update(run.cost)
     cal = calibration_metrics(run.truth_log, run.forecast_log)
     row.update({k: v for k, v in cal.items()
@@ -80,6 +88,22 @@ def _one(task) -> dict:
     for f in run.fallback_log:
         counts[f['reason']] = counts.get(f['reason'], 0) + 1
     row['fallbacks_by_reason'] = json.dumps(counts, sort_keys=True)
+    # --- trigger diagnostics (Section 6.4.2) --------------------------------
+    # which condition caused each re-solve, and how the solves are spread in
+    # time: mean_gap_solves is bounded by L^per when 'periodic' is enabled
+    reasons: dict[str, int] = {}
+    for e in run.solver_log:
+        for r in (e.get('reasons') or '').split(';'):
+            if r:
+                reasons[r] = reasons.get(r, 0) + 1
+    row['solves_by_reason'] = json.dumps(reasons, sort_keys=True)
+    solved = sorted(e['day'] for e in run.solver_log)
+    row['solved_days'] = len(solved)
+    row['solved_share'] = len(solved) / max(cfg.n_days, 1)
+    gaps = [b - a for a, b in zip(solved, solved[1:])]
+    row['mean_gap_solves'] = float(np.mean(gaps)) if gaps else None
+    row['max_gap_solves'] = int(max(gaps)) if gaps else None
+    row['n_at_risk_events'] = len(run.risk_log)
     row['shocks'] = len(world.shock_log)
     for key in KEY_METRICS:
         row.setdefault(key, None)

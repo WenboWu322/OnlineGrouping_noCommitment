@@ -20,6 +20,33 @@ import numpy as np
 from scipy.stats import norm
 
 
+# ----------------------------------------------------------------------
+# Replanning triggers, Chapter 6 Section 6.4.2.  One vocabulary for the
+# configuration, the controller and the study drivers, so a name spelled in
+# policy.triggers is checked against the same list the controller implements.
+#   margin    condition 4 - risk margin of a task at or below m^risk
+#   periodic  condition 6 - plan older than L^per (also performs the first
+#                            solve, since no plan exists before it)
+#   initial   condition 1 - no solution computed yet          (dropped)
+#   unassigned condition 2 - a task in the window has no date  (dropped)
+#   overdue    retained date already past its reference date   (dropped)
+#   drift     condition 5 - reference date moved by m^drift    (dropped)
+#   daily     solve every day, the adaptivity upper bound
+# ----------------------------------------------------------------------
+TRIGGER_NAMES = ('margin', 'periodic', 'initial', 'unassigned', 'overdue',
+                 'drift', 'daily')
+
+
+def trigger_names(spec: str) -> tuple[str, ...]:
+    """Parse a comma-separated trigger list; unknown or empty raises."""
+    names = tuple(t.strip() for t in str(spec).split(',') if t.strip())
+    bad = [t for t in names if t not in TRIGGER_NAMES]
+    if bad:
+        raise ValueError(f"unknown trigger(s) {bad}; allowed: "
+                         f"{'/'.join(TRIGGER_NAMES)}.")
+    return names
+
+
 @dataclass(frozen=True)
 class ScenarioConfig:
     """Physical / operational parameters shared with Chapters 4 and 5."""
@@ -103,12 +130,23 @@ class PolicyConfig:
     cooldown_days: int = 3             # no new task this soon after our own refill
 
     # --- rolling replanning --------------------------------------------
-    replan_max_interval: int = 7       # force a re-solve at most every N days
+    replan_max_interval: int = 7       # L^per: force a re-solve at most every N days
     replan_drift_days: int = 3         # re-solve when a reference date drifts by N days
     lock_days: int = 2                 # L^lock: announced dates frozen within N days
     eta_stab: float = 2.0              # anchoring penalty per announced day moved
     emergency_extra: float = 200.0     # extra cost of an intervention with < lead notice
-    risk_margin_days: float = 0.0      # re-solve when deadline margin falls below this
+    risk_margin_days: float = 0.0      # m^risk: re-solve below this day-slack (Ch.6 cond. 4)
+    # Only the conditions named here can start a re-solve (Ch.6 Section 6.4.2).
+    # The two that answer an economic question are kept:
+    #   margin   - condition 4, the risk margin of a task has fallen to
+    #              risk_margin_days, i.e. the pressure is about to fall through
+    #              the safety margin;
+    #   periodic - condition 6, the plan is at least replan_max_interval old.
+    # The other names implement the conditions that were dropped and are kept
+    # so that the earlier configuration can still be reproduced:
+    #   initial, unassigned, overdue, drift, daily.  'periodic' also covers the
+    # first solve, since no plan exists before it.
+    triggers: str = 'margin,periodic'
 
     # --- solver ---------------------------------------------------------
     solver: str = 'auto'               # auto | gurobi | scipy
@@ -168,6 +206,10 @@ class Config:
             raise ValueError('Invalid leak-rate guard.')
         if p.replan_max_interval < 1 or p.lock_days < 0:
             raise ValueError('Invalid replanning parameters.')
+        if not trigger_names(p.triggers):
+            raise ValueError(
+                f"policy.triggers must list at least one of "
+                f"{'/'.join(sorted(TRIGGER_NAMES))}, got {p.triggers!r}.")
         if p.lock_days > s.L_win:
             raise ValueError('lock_days must not exceed L_win.')
         if p.solver not in {'auto', 'gurobi', 'scipy'}:

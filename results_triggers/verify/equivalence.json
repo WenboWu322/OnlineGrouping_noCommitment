@@ -1,0 +1,13 @@
+{
+ "policy_set": "initial,unassigned,overdue,margin,drift",
+ "runs": 960,
+ "reference_runs": 960,
+ "fields_compared": 60480,
+ "mismatched_fields": {},
+ "max_relative_difference": {},
+ "ignored_fields": [
+  "solver_seconds",
+  "wall_seconds"
+ ],
+ "identical": true
+}

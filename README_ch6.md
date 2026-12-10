@@ -36,6 +36,25 @@ python3 -m online_grouping.tex_table --results results/main --out results/tables
 ./sync_thesis_assets.sh                            # THESIS=../thesis-overleaf
 ```
 
+> **Reproducibility note (2026-12-10).** The default replanning trigger set of
+> Section 6.4.2 was reduced to `margin,periodic` (conditions 4 and 6). The
+> committed `results/` artifacts, and hence the tables currently in the chapter,
+> come from the previous set, so the command above no longer reproduces them.
+> To reproduce what is committed, pin the old set:
+>
+> ```bash
+> EXTRA='--set policy.triggers=initial,unassigned,overdue,margin,drift' \
+>     ./run_experiments.sh
+> ```
+>
+> This affects the event arms `S3_event_ch5win`, `S4_event_riskwin`,
+> `S5_proposed` and `O1_oracle`; the `daily`/`periodic`/`none` arms are
+> unaffected, and so are Chapters 4 and 5, whose studies go through
+> `grouping.solve_window` rather than the online controller. `rows.csv` now
+> carries a `triggers` column, so any artifact states the set it came from.
+> Background, experiment design and results: `README_triggers.md` and
+> `docs/triggers_reduction_analysis_zh.md`.
+
 Individual commands:
 
 ```bash

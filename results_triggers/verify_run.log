@@ -1,0 +1,111 @@
+960 runs on 4 variants x 30 seeds x 8 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+  50/960 (25s)
+  100/960 (45s)
+  150/960 (67s)
+  200/960 (78s)
+  250/960 (86s)
+  300/960 (105s)
+  350/960 (125s)
+  400/960 (144s)
+  450/960 (156s)
+  500/960 (208s)
+  550/960 (248s)
+  600/960 (283s)
+  650/960 (328s)
+  700/960 (372s)
+  750/960 (418s)
+  800/960 (438s)
+  850/960 (480s)
+  900/960 (525s)
+  950/960 (538s)
+finished in 538s
+/home/ubadmin/miniconda3/lib/python3.14/site-packages/scipy/stats/_wilcoxon.py:192: RuntimeWarning: invalid value encountered in scalar divide
+  z = (r_plus - mn) / se
+wrote /home/ubadmin/projects/hd-thesis-opt/og/results_triggers/verify/rows.csv (960 runs) and summary.csv (32 cells)
+[verify] 960 runs, 58920 fields compared, 2040 mismatches
+{
+ "verify": {
+  "policy_set": "initial,unassigned,overdue,margin,drift",
+  "runs": 960,
+  "fields_compared": 58920,
+  "mismatches": 2040,
+  "examples": [
+   [
+    "('A_low_uniform', '1', 'S2_periodic')",
+    "solver_seconds",
+    "2.900844802381471",
+    "1.1316621147561818"
+   ],
+   [
+    "('A_low_uniform', '1', 'S3_event_ch5win')",
+    "solver_seconds",
+    "3.394560327520594",
+    "2.433196957455948"
+   ],
+   [
+    "('A_low_uniform', '1', 'S4_event_riskwin')",
+    "solver_seconds",
+    "2.8142630525399",
+    "2.4476186058018357"
+   ],
+   [
+    "('A_low_uniform', '1', 'S5_proposed')",
+    "solver_seconds",
+    "2.50904329190962",
+    "1.067663562251255"
+   ],
+   [
+    "('A_low_uniform', '1', 'S6_daily')",
+    "solver_seconds",
+    "3.0709679694846272",
+    "2.754226216347888"
+   ],
+   [
+    "('A_low_uniform', '1', 'S7_static')",
+    "solver_seconds",
+    "0.20110415294766426",
+    "0.1827712149824947"
+   ],
+   [
+    "('A_low_uniform', '1', 'O1_oracle')",
+    "solver_seconds",
+    "1.6949576477054507",
+    "1.3125052927061915"
+   ],
+   [
+    "('A_low_uniform', '1', 'O1_oracle')",
+    "picp_0.05_lead5",
+    "None",
+    ""
+   ],
+   [
+    "('A_low_uniform', '1', 'O1_oracle')",
+    "picp_0.05_lead10",
+    "None",
+    ""
+   ],
+   [
+    "('A_low_uniform', '1', 'O1_oracle')",
+    "picp_0.05_lead20",
+    "None",
+    ""
+   ]
+  ]
+ }
+}

@@ -12,3 +12,8 @@ results/sweep_*/rows.csv
 
 # scratch output of the reproducibility re-run described in README_ch6.md
 results_repro/
+
+# Trigger-set study (docs/triggers_reduction_analysis_zh.md): per-seed rows are
+# regenerable from fixed seeds and are the bulk of the tree; the summaries, the
+# grid/channel aggregates, the trace and key_numbers.json are what gets committed.
+results_triggers/*/rows.csv

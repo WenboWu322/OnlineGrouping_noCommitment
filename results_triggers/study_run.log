@@ -1,0 +1,498 @@
+960 runs on 4 variants x 30 seeds x 8 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+  50/960 (24s)
+  100/960 (41s)
+  150/960 (64s)
+  200/960 (80s)
+  250/960 (87s)
+  300/960 (106s)
+  350/960 (125s)
+  400/960 (145s)
+  450/960 (160s)
+  500/960 (213s)
+  550/960 (251s)
+  600/960 (284s)
+  650/960 (328s)
+  700/960 (371s)
+  750/960 (422s)
+  800/960 (444s)
+  850/960 (484s)
+  900/960 (524s)
+  950/960 (543s)
+finished in 543s
+/home/ubadmin/miniconda3/lib/python3.14/site-packages/scipy/stats/_wilcoxon.py:192: RuntimeWarning: invalid value encountered in scalar divide
+  z = (r_plus - mn) / se
+wrote /home/ubadmin/projects/hd-thesis-opt/og/results_triggers/verify/rows.csv (960 runs) and summary.csv (32 cells)
+[verify] 960 runs, 0 fields compared, 960 mismatches
+840 runs on 4 variants x 30 seeds x 7 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+  50/840 (27s)
+  100/840 (42s)
+  150/840 (63s)
+  200/840 (72s)
+  250/840 (84s)
+  300/840 (101s)
+  350/840 (117s)
+  400/840 (132s)
+  450/840 (166s)
+  500/840 (196s)
+  550/840 (225s)
+  600/840 (257s)
+  650/840 (275s)
+  700/840 (302s)
+  750/840 (330s)
+  800/840 (354s)
+finished in 358s
+wrote /home/ubadmin/projects/hd-thesis-opt/og/results_triggers/ablation/rows.csv (840 runs) and summary.csv (28 cells)
+[ablation] 840 runs -> /home/ubadmin/projects/hd-thesis-opt/og/results_triggers/ablation
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 14s
+[grid] D_high_cluster__margin0_per3: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] D_high_cluster__margin0_per5: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 11s
+[grid] D_high_cluster__margin0_per7: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] D_high_cluster__margin0_per10: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] D_high_cluster__margin0_per14: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 11s
+[grid] D_high_cluster__margin1_per3: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 12s
+[grid] D_high_cluster__margin1_per5: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 11s
+[grid] D_high_cluster__margin1_per7: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] D_high_cluster__margin1_per10: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] D_high_cluster__margin1_per14: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 17s
+[grid] D_high_cluster__margin2_per3: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 12s
+[grid] D_high_cluster__margin2_per5: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 11s
+[grid] D_high_cluster__margin2_per7: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 12s
+[grid] D_high_cluster__margin2_per10: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 11s
+[grid] D_high_cluster__margin2_per14: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 19s
+[grid] D_high_cluster__margin3_per3: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 15s
+[grid] D_high_cluster__margin3_per5: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 16s
+[grid] D_high_cluster__margin3_per7: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 12s
+[grid] D_high_cluster__margin3_per10: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 12s
+[grid] D_high_cluster__margin3_per14: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 22s
+[grid] D_high_cluster__margin5_per3: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 22s
+[grid] D_high_cluster__margin5_per5: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 20s
+[grid] D_high_cluster__margin5_per7: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 21s
+[grid] D_high_cluster__margin5_per10: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 19s
+[grid] D_high_cluster__margin5_per14: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] A_low_uniform__margin0_per3: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 8s
+[grid] A_low_uniform__margin0_per5: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 9s
+[grid] A_low_uniform__margin0_per7: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 9s
+[grid] A_low_uniform__margin0_per10: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] A_low_uniform__margin0_per14: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] A_low_uniform__margin1_per3: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 9s
+[grid] A_low_uniform__margin1_per5: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] A_low_uniform__margin1_per7: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 9s
+[grid] A_low_uniform__margin1_per10: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 7s
+[grid] A_low_uniform__margin1_per14: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] A_low_uniform__margin2_per3: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] A_low_uniform__margin2_per5: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] A_low_uniform__margin2_per7: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] A_low_uniform__margin2_per10: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 9s
+[grid] A_low_uniform__margin2_per14: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 9s
+[grid] A_low_uniform__margin3_per3: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 11s
+[grid] A_low_uniform__margin3_per5: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 9s
+[grid] A_low_uniform__margin3_per7: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] A_low_uniform__margin3_per10: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 9s
+[grid] A_low_uniform__margin3_per14: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 13s
+[grid] A_low_uniform__margin5_per3: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 12s
+[grid] A_low_uniform__margin5_per5: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] A_low_uniform__margin5_per7: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 13s
+[grid] A_low_uniform__margin5_per10: 20 runs
+20 runs on 1 variants x 20 seeds x 1 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 10s
+[grid] A_low_uniform__margin5_per14: 20 runs
+[grid] 1000 runs -> /home/ubadmin/projects/hd-thesis-opt/og/results_triggers/grid
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/ubadmin/projects/hd-thesis-opt/og/online_grouping/trigger_study.py", line 306, in <module>
+    if __name__ == '__main__':
+        ^^^^^^
+  File "/home/ubadmin/projects/hd-thesis-opt/og/online_grouping/trigger_study.py", line 300, in main
+    if args.block in ('all', 'robustness'):
+                               ^^^^^^^^^^^^
+  File "/home/ubadmin/projects/hd-thesis-opt/og/online_grouping/trigger_study.py", line 222, in block_robustness
+    if name == 'clean':
+             ^^^^^^^^^^
+        sc = dc_replace(base, sigma_meas=0.001, p_missing=0.0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubadmin/miniconda3/lib/python3.14/dataclasses.py", line 1778, in replace
+    return _replace(obj, **changes)
+  File "/home/ubadmin/miniconda3/lib/python3.14/dataclasses.py", line 1812, in _replace
+    return self.__class__(**changes)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^
+TypeError: ScenarioConfig.__init__() got an unexpected keyword argument 'sigma_meas'
