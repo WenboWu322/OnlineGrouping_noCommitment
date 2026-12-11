@@ -40,7 +40,10 @@ fi
 if compgen -G "results/tables/*.tex" > /dev/null; then
   cp -v results/tables/*.tex "$THESIS/Thesis/tables/"
 fi
-TAG=${TAG:-_op2}
+# TAG selects the main-comparison run whose combined table the chapter quotes.
+# The suite writes it under results/tables; _op and _op2 are the frozen earlier
+# generations, kept in this repository for comparison.
+TAG=${TAG:-''}
 if [ -f "results/tables${TAG}/tab_ch6_main_combined.tex" ]; then
   cp -v "results/tables${TAG}/tab_ch6_main_combined.tex" "$THESIS/Thesis/tables/"
 fi

@@ -2,18 +2,26 @@
 # Chapter 6 experiment suite.  Every number printed in the chapter comes from
 # the CSV/JSON files this script writes; nothing is entered by hand.
 #
-# NOTE (2026-12-10, trigger-set reduction of Section 6.4.2).
-# The default trigger set is now 'margin,periodic' (conditions 4 and 6 only).
-# The committed results/ artifacts -- and therefore the tables currently in the
-# chapter -- were produced with the previous set, so re-running this script as
-# it stands does NOT reproduce them.  To reproduce what is committed, pin it:
+# NOTE (2026-12-11).
+# This script runs the configuration the chapter now describes: the daily cycle
+# that acts on the day it decides (scenario.lead_days = 0), no locks, and the
+# reduced trigger set of Section 6.4.3 (policy.triggers = margin,periodic) at the
+# operating point of the study.  Nothing is pinned, because nothing is out of
+# date: the results under results/ and the tables in the thesis are what this
+# script produces.
 #
-#   SEEDS=30 JOBS=8 ./run_experiments.sh \
-#       --set policy.triggers=initial,unassigned,overdue,margin,drift
+# The configuration of the previous generation is still reachable, and still
+# worth a comparison rather than a rerun -- the frozen copies live under
+# results_triggers/prechange_reference (960 runs) and results_triggers/*_op:
 #
-# (the flag is appended to every python3 call below).  The affected arms are the
-# event ones: S3_event_ch5win, S4_event_riskwin, S5_proposed, O1_oracle.  See
-# README_triggers.md and docs/triggers_reduction_analysis_zh.md.
+#   EXTRA='--set policy.triggers=initial,unassigned,overdue,margin,drift \
+#          --set policy.risk_margin_days=0 scenario.lead_days=1'
+#
+# The locks are gone from the code, so that part of the old configuration
+# can no longer be asked for.
+#
+# See README_triggers.md and docs/daily_cycle_and_no_locks_2026-12-11_zh.md.
+#
 set -euo pipefail
 cd "$(dirname "$0")"
 JOBS=${JOBS:-8}

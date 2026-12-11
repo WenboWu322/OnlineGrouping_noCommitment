@@ -21,7 +21,7 @@ from scipy.stats import norm
 
 
 # ----------------------------------------------------------------------
-# Replanning triggers, Chapter 6 Section 6.4.2.  One vocabulary for the
+# Replanning triggers, Chapter 6 Section 6.4.3.  One vocabulary for the
 # configuration, the controller and the study drivers, so a name spelled in
 # policy.triggers is checked against the same list the controller implements.
 #   margin    condition 4 - risk margin of a task at or below m^risk
@@ -134,8 +134,12 @@ class PolicyConfig:
     replan_drift_days: int = 3         # re-solve when a reference date drifts by N days
     eta_stab: float = 2.0              # anchoring penalty per announced day moved
     emergency_extra: float = 200.0     # extra cost of an intervention with < lead notice
-    risk_margin_days: float = 0.0      # m^risk: re-solve below this day-slack (Ch.6 cond. 4)
-    # Only the conditions named here can start a re-solve (Ch.6 Section 6.4.2).
+    risk_margin_days: float = 2.0      # m^risk: re-solve below this day-slack (Ch.6 cond. 4)
+    # 2 days is the operating point of the Chapter 6 study.  At 0 the margin
+    # condition fires only once a limit has been reached, which the trace of
+    # results_triggers/trace shows directly; the default was raised to the point
+    # the study quotes.
+    # Only the conditions named here can start a re-solve (Ch.6 Section 6.4.3).
     # The two that answer an economic question are kept:
     #   margin   - condition 4, the risk margin of a task has fallen to
     #              risk_margin_days, i.e. the pressure is about to fall through

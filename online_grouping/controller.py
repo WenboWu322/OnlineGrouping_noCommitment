@@ -5,7 +5,7 @@ differ only by the switches collected in :class:`Strategy`.  The loop is
 information-causal and follows the daily cycle of the thesis: in the morning of
 day ``d`` the state is propagated by the time update to ``d``, the tasks and the
 plan are brought up to date with the records through day ``d - 1``, and a task
-may be placed on day ``d`` itself (``lead_days = 0``, Section 6.4.2).  The day is
+may be placed on day ``d`` itself (``lead_days = 0``, Section 6.4.1).  The day is
 then carried out, and the record of day ``d`` is applied to the filter when it
 arrives, so the decision of a day never sees the consequences of the work it
 orders.
@@ -226,7 +226,7 @@ class RunResult:
     forecast_log: list[dict] = field(default_factory=list)
     fallback_log: list[dict] = field(default_factory=list)
     event_log: list[dict] = field(default_factory=list)
-    # tasks that made the risk-margin condition (Section 6.4.2, condition 4)
+    # tasks that made the risk-margin condition (Section 6.4.3, condition 4)
     # fire, one record per task and solve.  Kept apart from event_log, which
     # holds the filter's own event classification and is rebuilt at the end of
     # the run.
@@ -689,10 +689,10 @@ class OnlineRunner:
         (:meth:`_trigger` handles it separately).
 
         ``event`` consults the configured set, which is how Chapter 6
-        Section 6.4.2 is varied in the study -- and that is why the reduction of
+        Section 6.4.3 is varied in the study -- and that is why the reduction of
         the default is a change to the published Chapter 6 numbers: every event
         arm of the Chapter 6 matrix (``S3``, ``S4``, ``S5_proposed``,
-        ``O1_oracle``) follows it, deliberately, because Section 6.4.2 defines
+        ``O1_oracle``) follows it, deliberately, because Section 6.4.3 defines
         the trigger set of the *method*, and the information-value and oracle
         comparisons only mean something inside one trigger set.  Pinning the set
         reproduces the committed artifacts; see ``run_experiments.sh``.
@@ -717,7 +717,7 @@ class OnlineRunner:
                 else self.cfg.policy.replan_max_interval)
 
     def _at_risk(self, day: int, pending: list[PendingTask]) -> list[dict]:
-        """Condition 4 of Section 6.4.2, measured in days.
+        """Condition 4 of Section 6.4.3, measured in days.
 
         A task is at risk when the slack between the earliest day on which the
         work could still be carried out and its last admissible day has fallen

@@ -68,7 +68,7 @@ def _one(task) -> dict:
     run = OnlineRunner(cfg, world, strategy).run()
     row = dict(variant=cfg_dict['variant'], seed=cfg.seed, policy=policy_name,
                wall_seconds=time.perf_counter() - start)
-    # The trigger set is part of what a run is: since Section 6.4.2 made it a
+    # The trigger set is part of what a run is: since Section 6.4.3 made it a
     # configuration item, the same scenario and seed can legitimately give
     # different numbers, so every row states the set it was run with.  It is
     # read back from the runner, not from the configuration, because a strategy
@@ -88,7 +88,7 @@ def _one(task) -> dict:
     for f in run.fallback_log:
         counts[f['reason']] = counts.get(f['reason'], 0) + 1
     row['fallbacks_by_reason'] = json.dumps(counts, sort_keys=True)
-    # --- trigger diagnostics (Section 6.4.2) --------------------------------
+    # --- trigger diagnostics (Section 6.4.3) --------------------------------
     # which condition caused each re-solve, and how the solves are spread in
     # time: mean_gap_solves is bounded by L^per when 'periodic' is enabled
     reasons: dict[str, int] = {}

@@ -102,6 +102,10 @@
 
 配对显著性（30 种子，Wilcoxon，`timing_op2/rows.csv`）：成本四个 instance 全部不显著（p = 0.061 / 0.651 / 0.51 / 0.517）；`A^ref` 全部显著（p ≤ 0.012，dense 两个 ≤ 8e-4）；`N^chg` 与 `fallbacks` 全部显著（p ≤ 7e-4）。
 
+### 配置默认值（同日更新）
+
+`PolicyConfig.risk_margin_days` 默认从 0 改为 **2 天**，即论文研究使用的操作点；`scenario.lead_days` 默认 0。因此 `./run_experiments.sh` 不加 `EXTRA` 就是论文的那套配置。`verify` 显式把 `risk_margin_days` 钉回 0，因为 960 次运行的冻结参考是在 0 上产生的（该参考同样早于当天周期与去锁，已不能当等价校验读，见 §4）。
+
 ## 5. 复现
 
 ```bash

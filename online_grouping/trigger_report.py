@@ -181,7 +181,7 @@ def main(argv: list[str] | None = None) -> None:
 # LaTeX output for the thesis
 # ----------------------------------------------------------------------
 # Arms of the trigger-set comparison, in the order they are printed, with the
-# wording used in the chapter.  The conditions are the ones of Section 6.4.2.
+# wording used in the chapter.  The conditions are the ones of Section 6.4.3.
 TRIGGER_ARMS = (
     ('S5_full', 'five conditions'),
     ('S5_proposed', 'margin and interval (proposed)'),

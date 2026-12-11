@@ -1,8 +1,8 @@
-r"""Trigger-set study for Chapter 6, Section 6.4.2 (replanning conditions).
+r"""Trigger-set study for Chapter 6, Section 6.4.3 (replanning conditions).
 
 Why this exists
 ---------------
-Section 6.4.2 of the thesis lists six conditions that start a re-solve. The
+Section 6.4.3 of the thesis lists six conditions that start a re-solve. The
 study keeps only the two that answer an economic question:
 
 * condition 4 ``margin``   - the risk margin of a task has fallen to m^risk,
@@ -151,8 +151,13 @@ def block_verify_report() -> dict:
 def block_verify(jobs: int) -> dict:
     """Run everything with the pre-reduction triggers and compare row by row.
 
-    The reference was frozen at the configuration default, so the check is only
-    meaningful there: a run at another operating point is expected to differ.
+    The reference was frozen before three things changed: the trigger set, the
+    daily cycle (``lead_days``) and the removal of locks.  It is therefore no
+    longer an equivalence check but a measurement of what those changes did;
+    ``ablation`` and ``timing`` are the checks to read against the current code.
+    The operating point is pinned to the one the reference was produced at,
+    whatever the defaults of the code now are, so that what is compared stays the
+    changes rather than the point.
     """
     if _OP or _TAG:
         raise SystemExit('verify compares against results_triggers/'
@@ -160,7 +165,8 @@ def block_verify(jobs: int) -> dict:
                          'configuration default; run it without --m-risk, '
                          '--L-per or --tag.')
     rows = run_matrix(VARIANTS, range(1, 31), VERIFY_POLICIES, jobs,
-                      policy_cfg=_policy(triggers=TRIGGERS_FULL))
+                      policy_cfg=_policy(triggers=TRIGGERS_FULL,
+                                        risk_margin_days=0.0))
     out = OUT / 'verify'
     _write(out, rows, summarise(rows), VARIANTS['A_low_uniform'])
     return block_verify_report()
@@ -201,7 +207,7 @@ def _add_pairwise(rows: list[dict], summary: list[dict], versus: str) -> None:
 # ----------------------------------------------------------------------
 # ----------------------------------------------------------------------
 def block_timing(seeds: int, jobs: int) -> dict:
-    """Isolate the daily cycle of Section 6.4.2 from every other change.
+    """Isolate the daily cycle of Section 6.4.1 from every other change.
 
     The only thing that moves is the actuation lag.  The same code, the same
     seeds and the same operating point are run once with ``lead_days = 1``,
@@ -391,7 +397,7 @@ def block_trace(seeds: int, jobs: int, variants=('A_low_uniform', 'D_high_cluste
     Written as one long CSV: one row per (variant, seed, day) with the solved
     flag and the reasons of both arms side by side, plus a file of the
     risk-margin events (task, slack left, what was planned) behind them.  This
-    is the artifact to read when Section 6.4.2 is rewritten: it shows that the
+    is the artifact to read when Section 6.4.3 is rewritten: it shows that the
     reduced set solves on a sparse, mostly regular grid and that every
     additional solve of the full set is a churn event.
     """

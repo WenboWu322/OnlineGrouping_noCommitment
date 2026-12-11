@@ -13,7 +13,7 @@ S7           static plan, never re-optimised (open-loop Chapter 5 usage)
 O1           clairvoyant online re-planning (regret reference)
 ===========  ============================================================
 
-S5 is event-triggered with the trigger set of Section 6.4.2 kept after the
+S5 is event-triggered with the trigger set of Section 6.4.3 kept after the
 reduction, that is ``margin`` (condition 4, small risk margin) and ``periodic``
 (condition 6, maximum interval).  The arms below with an explicit ``triggers``
 argument vary that set and are not (yet) part of the thesis tables:
@@ -35,7 +35,7 @@ _RISK = dict(window='risk', stability=False, detect=True)
 # The trigger arms share everything with S5 except the trigger set.
 _PROPOSED = dict(grouping='M2', window='risk', stability=True)
 
-# Trigger set used by the study before Section 6.4.2 was reduced.  Kept so the
+# Trigger set used by the study before Section 6.4.3 was reduced.  Kept so the
 # committed results stay reproducible: S5_full reproduces the old S5 exactly
 # (checked by online_grouping/trigger_study.py --block verify).
 TRIGGERS_FULL = 'initial,unassigned,overdue,margin,drift'
@@ -57,7 +57,7 @@ def strategies() -> list[Strategy]:
                  creation='proactive', detect=False),
         Strategy('O1_oracle', replan='event', window='risk',
                  stability=True, clairvoyant=True),
-        # --- trigger-set arms (Section 6.4.2 reduction) ----------------
+        # --- trigger-set arms (Section 6.4.3 reduction) ----------------
         Strategy('S5_full', replan='event', triggers=TRIGGERS_FULL, **_PROPOSED),
         Strategy('S5_margin_only', replan='event', triggers='margin', **_PROPOSED),
         Strategy('S5_periodic_only', replan='event', triggers='periodic',

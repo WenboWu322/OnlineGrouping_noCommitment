@@ -187,21 +187,30 @@ What the thesis reads from here:
 mean and the median respectively, which is what their captions say; the
 generator in `online_grouping/tex_table.py` writes the means.
 
-The per-variant tables and the sensitivity tables in `Thesis/tables/` still come
-from the pre-reduction suite and are not `\input` by the chapter. Regenerating
-them means re-running `run_experiments.sh` without the pin above, which is a
-decision about the published numbers, not a mechanical step.
+`run_experiments.sh` now runs the whole Chapter 6 suite at that same operating
+point (`EXTRA='--set policy.risk_margin_days=2 policy.replan_max_interval=5'`, or
+nothing at all, since it is the default), and `sync_thesis_assets.sh` copies the
+five objects above together with the per-variant and sensitivity tables from
+`results/tables`. The chapter `\input`s only the combined table and the three
+objects of this study, but everything under `Thesis/tables/` is now the output of
+the current code, so nothing there refers to a configuration the code no longer
+runs.
 
 ## Still open
 
-* The `clean` channel of the record-quality block: both arms are far more
-  expensive than under the degraded channels and the cost is dominated by
-  emergency dispatch, and the reduced arm solves about 120 times there against
-  20--30 in the other channels. Recorded in the report as an observation; the
-  event classification and the filter were not touched.
-* `m^{\mathrm{risk}}=0` remains the configuration default while the thesis
-  study runs at 2 days. At 0 the margin condition fires once a limit has been
-  reached, which the trace of `results_triggers/trace` shows directly.
+* The `clean` channel of the record-quality block is far more expensive than the
+  degraded channels for **both** trigger sets (a median of $10.9$k against $3$k),
+  and the cost is dominated by the premium of interventions arranged outside the
+  plan: about $620$ fallbacks and $20$ emergency dispatches per run, against
+  fewer than twenty fallbacks and none on the noisy records. The reading given in
+  the chapter is that with the noise removed the predictive variance collapses,
+  the lower bound falls onto the mean and the admissible sets lose the slack the
+  window problem consolidates with. It is a property of the window, not of the
+  trigger set; the event classification and the filter were not touched.
+* `m^{\mathrm{risk}}` defaults to 2 days, the operating point of the study.
+  `verify` pins it back to 0 because the frozen reference was produced there, and
+  it can no longer be read as an equivalence check: the reference predates the
+  daily cycle and the removal of locks as well.
 * `results_triggers/` is deliberately not wired into `sync_thesis_assets.sh`:
-  the four objects above are committed as generated files, so the thesis does
-  not depend on a run of this repository.
+  the objects above are committed as generated files, so the thesis does not
+  depend on a run of this repository.
