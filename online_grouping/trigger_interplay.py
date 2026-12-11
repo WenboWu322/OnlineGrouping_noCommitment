@@ -184,8 +184,8 @@ def report(runs: list[dict], waits: list[tuple], out_md: Path,
         '',
         f'Method `{METHOD}` (conditions `margin` and `periodic`), '
         f'm^risk = {m_risk:g} days, L^per = {L_per} days, '
-        f'{len(runs)} campaigns, {sum(r["n_solves"] for r in runs)} days of '
-        f'campaign in all.',
+        f'{len(runs)} campaigns, {sum(r["T"] + 1 for r in runs)} decision days '
+        f'in all.',
         '',
         '## Which condition brings a solution on',
         '',

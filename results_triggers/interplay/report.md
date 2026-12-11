@@ -1,6 +1,6 @@
 # How the two replanning conditions divide the work
 
-Method `S5_proposed` (conditions `margin` and `periodic`), m^risk = 2 days, L^per = 5 days, 40 campaigns, 1731 days of campaign in all.
+Method `S5_proposed` (conditions `margin` and `periodic`), m^risk = 2 days, L^per = 5 days, 40 campaigns, 7240 decision days in all.
 
 ## Which condition brings a solution on
 
