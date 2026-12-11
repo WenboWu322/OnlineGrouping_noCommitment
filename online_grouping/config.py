@@ -141,9 +141,14 @@ class PolicyConfig:
     # the study quotes.
     # Only the conditions named here can start a re-solve (Ch.6 Section 6.4.3).
     # The two that answer an economic question are kept:
-    #   margin   - condition 4, the risk margin of a task has fallen to
-    #              risk_margin_days, i.e. the pressure is about to fall through
-    #              the safety margin;
+    #   margin   - condition 4, the room left between a task's reference day and
+    #              its last admissible day has fallen to risk_margin_days.  It is
+    #              measured in days: the pressure enters through the deadline
+    #              itself, which is the day the chance-constrained lower bound
+    #              reaches p_min (or the alarm limit is passed), so a day of
+    #              slack is that pressure headroom divided by the estimated leak
+    #              rate -- and a day threshold means the same thing for a fast
+    #              and for a slow compartment, which a bar threshold would not;
     #   periodic - condition 6, the plan is at least replan_max_interval old.
     # The other names implement the conditions that were dropped and are kept
     # so that the earlier configuration can still be reproduced:

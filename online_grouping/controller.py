@@ -724,14 +724,17 @@ class OnlineRunner:
         to m^risk = ``policy.risk_margin_days``.  For a task that already has a
         planned day the slack is ``deadline - planned``; for a task without one
         it is ``deadline - earliest feasible``.  The second form is what makes
-        the reduced trigger set operational: a compartment whose predicted
-        pressure is about to fall through the safety margin raises the trigger
-        even though no date has been assigned to it yet.
+        the reduced trigger set operational: it raises the trigger for a task
+        that has no date yet, in place of the dropped condition that fired on
+        any unassigned task, and only when the room left to that task is short.
 
-        In days rather than bar because the admissible set is already the
-        pressure-based object: the deadline is the day on which the
-        chance-constrained lower bound reaches p_min, so a day slack is the
-        pressure margin divided by the estimated leak rate.
+        Nothing here is measured in bar, and that is deliberate.  The pressure
+        has already been read, and read into days, by the admissible set: the
+        deadline is the day on which the chance-constrained lower bound reaches
+        p_min, or the day the alarm limit is passed, whichever is sooner.  So a
+        slack of one day is that pressure headroom divided by the estimated leak
+        rate, and it means the same thing for a compartment leaking at a fifth
+        of the rate of another, which a threshold in bar would not.
         """
         s, pol = self.cfg.scenario, self.cfg.policy
         out = []
