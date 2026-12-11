@@ -36,6 +36,24 @@ OUT = ROOT / 'results_triggers' / 'interplay'
 
 METHOD = 'S5_proposed'          # the method as reduced: margin + periodic
 
+# The designs worth setting against the current one.  The margin is the reason
+# that acts on the information; what varies here is what stands behind it.
+ARMS = {
+    'margin+interval5':  dict(triggers='margin,periodic', replan_max_interval=5),
+    'margin+interval3':  dict(triggers='margin,periodic', replan_max_interval=3),
+    'margin+interval10': dict(triggers='margin,periodic', replan_max_interval=10),
+    'margin only':       dict(triggers='margin'),
+    'interval5 only':    dict(triggers='periodic', replan_max_interval=5),
+    'margin+drift2':     dict(triggers='margin,drift', replan_drift_days=2),
+    'margin+drift3':      dict(triggers='margin,drift', replan_drift_days=3),
+    'margin+interval5+insert':  dict(triggers='margin,periodic',
+                                     replan_max_interval=5,
+                                     insert_on_arrival=True),
+    'margin+interval10+insert': dict(triggers='margin,periodic',
+                                     replan_max_interval=10,
+                                     insert_on_arrival=True),
+}
+
 
 def _q(xs, p):
     """A percentile, the plain way: this is a report, not a benchmark."""
@@ -46,11 +64,12 @@ def _q(xs, p):
     return ys[k]
 
 
-def one(variant: str, seed: int, m_risk: float, L_per: int) -> dict:
+def one(variant: str, seed: int, m_risk: float, L_per: int,
+        arm: str = 'margin+interval5') -> dict:
     """One campaign of the method, reduced to the two questions asked here."""
-    cfg = Config(scenario=VARIANTS[variant],
-                 policy=PolicyConfig(risk_margin_days=m_risk,
-                                     replan_max_interval=L_per),
+    knobs = dict(risk_margin_days=m_risk, replan_max_interval=L_per)
+    knobs.update(ARMS[arm])
+    cfg = Config(scenario=VARIANTS[variant], policy=PolicyConfig(**knobs),
                  seed=seed)
     strategy = next(s for s in strategies() if s.name == METHOD)
     world = World(cfg)
@@ -135,6 +154,34 @@ def one(variant: str, seed: int, m_risk: float, L_per: int) -> dict:
                             d - a >= L_per and (pend.get(d) or {}).get('n_active', 0) > 0
                             for d in range(a + 1, b)))
 
+    # What a solution actually did.  Two things it can do to a plan in force:
+    # give a date to a task that had none -- an insertion, which no cheaper
+    # device would object to -- or move a date the plan already held, which is
+    # the thing a maintenance service feels.  A solution that did neither was
+    # asked a question whose answer was already on the table.
+    moved = {}
+    for c in run.change_log:
+        moved[c['day']] = moved.get(c['day'], 0) + 1
+    dated = {}
+    for pmec in {t['pmec'] for t in run.trace}:
+        previous = None
+        for t in sorted((t for t in run.trace if t['pmec'] == pmec),
+                        key=lambda r: r['day']):
+            if previous is None and t['assigned'] is not None:
+                # the row of day d states the plan as the day opened, so a date
+                # first seen there was given on the day before
+                dated[max(0, t['day'] - 1)] = dated.get(max(0, t['day'] - 1), 0) + 1
+            previous = t['assigned']
+    kinds = dict(insertion=0, overhead=0, reoptimise=0)
+    for d, c in zip(days, caused):
+        kind = ('reoptimise' if moved.get(d) else
+                'insertion' if dated.get(d) else 'overhead')
+        kinds[kind] += 1
+    noop = dict(margin=0, periodic=0, both=0, other=0)
+    for d, c in zip(days, caused):
+        if d not in moved:
+            noop[c] += 1
+
     # how close the two conditions come: on a periodic day, when did margin fire
     m_days = [d for d, c in zip(days, caused) if 'margin' in c]
     p_days = [d for d, c in zip(days, caused) if 'periodic' in c]
@@ -157,7 +204,16 @@ def one(variant: str, seed: int, m_risk: float, L_per: int) -> dict:
         n_gap_over_L=sum(1 for g in gaps if g > L_per),
         n_gap_over_L_with_active=over_L_active,
         n_missed_deadline=len(overdue_age),
-        missed=overdue_age,
+        missed=overdue_age, moved_days=sorted(moved),
+        n_insertion=kinds['insertion'], n_overhead=kinds['overhead'],
+        n_reoptimise=kinds['reoptimise'], n_dated=sum(dated.values()),
+        n_noop=sum(noop.values()), noop_margin=noop['margin'],
+        noop_periodic=noop['periodic'], noop_both=noop['both'],
+        triggers=run.triggers_effective,
+        **{k: run.cost.get(k) for k in
+           ('total_cost', 'setup_cost', 'shift_penalty', 'interventions',
+            'dispatches', 'plan_changes', 'below_ref_days', 'below_min_days',
+            'unserviced_alarms', 'emergency', 'max_shift')},
         gaps=list(gaps),
         earliest_margin_after_periodic=min(near) if near else None,
         n_arrivals=len(arrivals),
@@ -167,8 +223,8 @@ def one(variant: str, seed: int, m_risk: float, L_per: int) -> dict:
         arrivals=arrivals, solves=solves, caused=caused, days=days)
 
 
-def report(runs: list[dict], waits: list[tuple], out_md: Path,
-           m_risk: float, L_per: int) -> None:
+def report(runs: list[dict], waits: list[tuple], n_arrivals: int,
+           out_md: Path, m_risk: float, L_per: int) -> None:
     """The aggregates the chapter would quote, over every campaign run here."""
     causes = [c for r in runs for c in r['caused']]
     gaps = [g for r in runs for g in r['gaps']]
@@ -224,7 +280,45 @@ def report(runs: list[dict], waits: list[tuple], out_md: Path,
         lines.append(f'* first solution after the arrival was brought on by '
                      f'`{cause}`: {n} ({100 * n / len(waits):.0f}%)')
     lines.append(f'* opened but never reached by the window while it was on the '
-                 f'list: {sum(r["n_arrivals"] for r in runs) - len(waits)}')
+                 f'list: {n_arrivals - len(waits)}')
+    out_md.write_text('\n'.join(lines) + '\n')
+    print('\n'.join(lines))
+
+
+def compare(arms: dict, tasks: list[dict], out_md: Path) -> None:
+    """One line per arm: what it costs, how often it solves, and what it risks."""
+    keys = sorted(arms)
+    head = ('arm                            solves   insert   reopt   '
+            'nothing  plan moves   mean cost   below p_ref  below p_min  '
+            'missed alarms   max (median) wait')
+    lines = ['# Choosing the condition that stands behind the risk margin', '',
+             '```', head, '```']
+    for k in keys:
+        rs = arms[k]
+        n = sum(r['n_solves'] for r in rs)
+        nn = sum(r['n_noop'] for r in rs)
+        pc = sum(r['plan_changes'] or 0 for r in rs)
+        cost = statistics.mean(r['total_cost'] for r in rs)
+        bref = statistics.mean(r['below_ref_days'] or 0 for r in rs)
+        bmin = statistics.mean(r['below_min_days'] or 0 for r in rs)
+        miss = sum(r['unserviced_alarms'] or 0 for r in rs)
+        w = [t['wait'] for t in tasks
+             if t['arm'] == k and t['wait'] is not None]
+        ins = sum(r['n_insertion'] for r in rs)
+        reo = sum(r['n_reoptimise'] for r in rs)
+        nud = sum(r['n_overhead'] for r in rs)
+        lines.append('```\n%-29s %7d %8d %7d %8d %11d %12.0f %12.1f %12.1f '
+                     '%13d %15s\n```'
+                     % (k, n, ins, reo, nud, pc, cost, bref, bmin,
+                        miss, f'{max(w)} ({_q(w, 0.5)})' if w else '-'))
+    lines += ['',
+              f'`solutions` counts the window problems solved over the campaigns '
+              f'run here.  Of those, `insert` gave a date to a task that had '
+              f'none; `reopt` moved a date the plan already held; `nothing` did '
+              f'neither.  `plan moves` counts the moves of a planned date, the '
+              f'thing a maintenance service feels; the last column is the '
+              f'longest, and in brackets the median, wait of a task once the '
+              f'window had reached it.']
     out_md.write_text('\n'.join(lines) + '\n')
     print('\n'.join(lines))
 
@@ -235,35 +329,49 @@ def main() -> None:
     ap.add_argument('--variants', nargs='*', default=sorted(VARIANTS))
     ap.add_argument('--m-risk', type=float, default=2.0)
     ap.add_argument('--L-per', type=int, default=5)
+    ap.add_argument('--arms', nargs='*', default=list(ARMS),
+                    help='designs to compare; see ARMS')
+    ap.add_argument('--single', action='store_true',
+                    help='skip the comparison and write the single-arm report')
     a = ap.parse_args()
     if not a.seeds:
         raise SystemExit('no seeds')
 
-    rows, waits = [], []
     OUT.mkdir(parents=True, exist_ok=True)
-    events, tasks = [], []
-    for v in a.variants:
-        for s in range(a.seeds):
-            r = one(v, s, a.m_risk, a.L_per)
-            arrivals = r.pop('arrivals')
-            solves, caused, days = r.pop('solves'), r.pop('caused'), r.pop('days')
-            rows.append(dict(r, caused=caused))
-            waits += [(x['wait'], x['cause']) for x in arrivals
-                      if x['wait'] is not None]
-            tasks += arrivals
-            events += [dict(variant=v, seed=s, day=d, cause=c,
-                            reasons=solves[d].get('reasons', ''),
-                            n_tasks=solves[d]['n_tasks'],
-                            n_at_risk=solves[d]['n_at_risk'])
-                       for d, c in zip(days, caused)]
-            print(f"{v} seed {s}: {r['n_solves']} solutions, "
-                  f"{r['n_margin_only']} by margin, {r['n_periodic_only']} by "
-                  f"interval, {r['n_both']} by both; longest gap "
-                  f"{r['gap_max']} days")
+    arms, events, tasks, late = {k: [] for k in a.arms}, [], [], []
+    for arm in a.arms:
+        for v in a.variants:
+            for sd in range(a.seeds):
+                r = one(v, sd, a.m_risk, a.L_per, arm=arm)
+                arrivals = r.pop('arrivals')
+                solves, caused, days = r.pop('solves'), r.pop('caused'), r.pop('days')
+                moved_set = set(r.pop('moved_days'))
+                late += r.pop('missed')
+                r = dict(r, arm=arm, variant=v, seed=sd, caused=caused)
+                arms[arm].append(r)
+                tasks += [dict(x, arm=arm) for x in arrivals]
+                events += [dict(arm=arm, variant=v, seed=sd, day=d, cause=c,
+                                reasons=solves[d].get('reasons', ''),
+                                n_tasks=solves[d]['n_tasks'],
+                                n_at_risk=solves[d]['n_at_risk'],
+                                moved=d in moved_set)
+                           for d, c in zip(days, caused)]
+                print(f"{arm} / {v} seed {sd}: {r['n_solves']} solutions "
+                      f"({r['n_noop']} without a move), cost "
+                      f"{r['total_cost']:.0f}, longest gap {r['gap_max']} days")
 
-    flat = [{k: v for k, v in r.items() if k not in ('gaps', 'missed')}
-            for r in rows]
-    late = [m for r in rows for m in r['missed']]
+    base = list(ARMS)[0]
+    if arms[base]:
+        waits = [(x['wait'], x['cause']) for x in tasks
+                 if x['arm'] == base and x['wait'] is not None]
+        report(arms[base], waits,
+               sum(1 for x in tasks if x['arm'] == base),
+               OUT / 'report.md', a.m_risk, a.L_per)
+    compare(arms, tasks, OUT / 'compare.md')
+
+    flat = [{k: v for k, v in r.items()
+              if k not in ('gaps', 'arrivals', 'moved_days')}
+            for arm in arms for r in arms[arm]]
     for path, data in ((OUT / 'runs.csv', flat), (OUT / 'events.csv', events),
                        (OUT / 'tasks.csv', tasks),
                        (OUT / 'too-long-a-wait.csv', late)):
@@ -272,10 +380,8 @@ def main() -> None:
             w = csv.DictWriter(fh, fieldnames=keys)
             w.writeheader()
             w.writerows(data)
-    report(rows, waits, OUT / 'report.md', a.m_risk, a.L_per)
-    print(f'\nwrote {OUT}/runs.csv, events.csv, tasks.csv, '
-          f'too-long-a-wait.csv, report.md')
-
+    print(f'\nwrote {OUT}/compare.md, report.md, runs.csv, events.csv, '
+          f'tasks.csv, too-long-a-wait.csv')
 
 if __name__ == '__main__':
     main()

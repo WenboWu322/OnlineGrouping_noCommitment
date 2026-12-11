@@ -155,6 +155,14 @@ class PolicyConfig:
     #   initial, unassigned, overdue, drift, daily.  'periodic' also covers the
     # first solve, since no plan exists before it.
     triggers: str = 'margin,periodic'
+    # A task that has just entered the window needs a date; it does not need the
+    # whole plan rewritten.  With this on, the days that bring no trigger spend
+    # no solver time on that need: each undated task is put on the cheapest day
+    # the morning has already found admissible for it, where a day already in
+    # use costs nothing and an empty day costs one setup, and the dates the plan
+    # already holds are not touched.  It is the cheaper half of what the interval
+    # was doing, which is why the interval can then be allowed to grow longer.
+    insert_on_arrival: bool = False
 
     # --- solver ---------------------------------------------------------
     solver: str = 'auto'               # auto | gurobi | scipy

@@ -576,10 +576,13 @@ class OnlineRunner:
 
         reasons = self._trigger(day, active + overdue)
         if not reasons:
+            inserted = (self._insert(day, active, window)
+                        if self.cfg.policy.insert_on_arrival else 0)
             self.res.decision_log.append(dict(day=day, solved=False, reasons='',
                                               n_pending=len(pending),
                                               n_active=len(active),
-                                              n_deferred=len(deferred)))
+                                              n_deferred=len(deferred),
+                                              n_inserted=inserted))
             return
         # diagnostics of the risk-margin condition, so that a re-solve can be
         # traced back to the tasks that caused it
@@ -709,6 +712,46 @@ class OnlineRunner:
         if self.strategy.replan == 'periodic':
             return ('periodic',) + BOOKKEEPING_TRIGGERS
         return trigger_names(self.strategy.triggers or self.cfg.policy.triggers)
+
+    def _insert(self, day: int, active: list[PendingTask],
+                window: list[int]) -> int:
+        """Give a date to the undated tasks, leaving every other date alone.
+
+        The morning has already decided which days each task could use; asking
+        which of them is cheapest for that one task needs no solver.  The price
+        follows the window problem's own: a task pays for standing from its
+        predicted reference date, and a day pays one setup if the plan does not
+        already go there.  A day that is full does not receive the task, and a
+        task left undated is not lost -- the interval will bring a solution on
+        within L^per of it being there, and the margin sooner if it matters.
+        """
+        s = self.cfg.scenario
+        load: dict[int, int] = {}
+        for t in self.pending.values():
+            if t.status == 'pending' and t.assigned is not None:
+                load[t.assigned] = load.get(t.assigned, 0) + 1
+
+        placed = 0
+        for t in sorted((x for x in active if x.assigned is None),
+                        key=lambda x: x.task_id):
+            ref = t.tau0 if t.tau0 is not None else window[0]
+
+            def price(d: int) -> tuple:
+                shift = (s.eta_minus * (ref - d) if d <= ref
+                         else s.eta_plus * (d - ref))
+                return (round(shift + (0.0 if load.get(d, 0) else s.c_set), 9), d)
+
+            days = [d for d in self._feasible(t, day, window)
+                    if load.get(d, 0) < s.K_clus]
+            if not days:
+                continue
+            best = min(days, key=price)
+            t.assigned = best
+            t.announced = best
+            self._plan_day_of[t.task_id] = day
+            load[best] = load.get(best, 0) + 1
+            placed += 1
+        return placed
 
     def _max_interval(self) -> int:
         """L^per, the maximum age of the plan (condition 6)."""
