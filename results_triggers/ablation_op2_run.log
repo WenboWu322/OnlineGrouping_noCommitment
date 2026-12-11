@@ -1,0 +1,46 @@
+840 runs on 4 variants x 30 seeds x 7 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+  50/840 (31s)
+  100/840 (48s)
+  150/840 (67s)
+  200/840 (74s)
+  250/840 (95s)
+  300/840 (113s)
+  350/840 (121s)
+  400/840 (136s)
+  450/840 (177s)
+  500/840 (207s)
+  550/840 (233s)
+  600/840 (270s)
+  650/840 (288s)
+  700/840 (316s)
+  750/840 (344s)
+  800/840 (365s)
+finished in 369s
+/home/ubadmin/miniconda3/lib/python3.14/site-packages/scipy/stats/_wilcoxon.py:192: RuntimeWarning: invalid value encountered in scalar divide
+  z = (r_plus - mn) / se
+wrote /home/ubadmin/projects/hd-thesis-opt/og/results_triggers/ablation_op2/rows.csv (840 runs) and summary.csv (28 cells)
+[ablation] 840 runs -> /home/ubadmin/projects/hd-thesis-opt/og/results_triggers/ablation_op2
+{
+ "ablation": {
+  "runs": 840,
+  "out": "/home/ubadmin/projects/hd-thesis-opt/og/results_triggers/ablation_op2"
+ }
+}

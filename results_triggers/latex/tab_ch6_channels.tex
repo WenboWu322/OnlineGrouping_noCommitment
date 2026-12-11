@@ -1,20 +1,20 @@
 \begin{table}[htbp]
 \centering
-\caption{Sensitivity to the quality of the monitoring records. Median over 20 paired seeds on instance~D. Each channel changes one property of the records and leaves the two trigger sets otherwise identical; the columns repeat the measures of Table~\ref{tab:unc-triggers} for the full trigger set (full) and for the two conditions of the proposed method (4+6).}
+\caption{Sensitivity to the quality of the monitoring records. Median over 20 paired seeds on instance~D. Each channel changes one property of the records and leaves the two trigger sets otherwise identical; the clean channel removes the noise, the quantisation and the gaps at once, and the last row widens the tolerance of the chance constraint. The columns repeat the measures of Table~\ref{tab:unc-triggers} for the wider trigger set (five) and for that of the proposed method (two).}
 \label{tab:unc-channels}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}l rr rr rr rrr@{}}
 \toprule
 Channel & \multicolumn{2}{c}{$N^{\mathrm{slv}}$} & \multicolumn{2}{c}{$N^{\mathrm{chg}}$} & \multicolumn{2}{c}{$A^{\mathrm{ref}}$} & \multicolumn{3}{c}{$C^{\mathrm{tot}}$} \\
- & full & 4+6 & full & 4+6 & full & 4+6 & full & 4+6 & $\Delta$ \\
+ & five & two & five & two & five & two & five & two & $\Delta$ \\
 \cmidrule(r){2-3} \cmidrule(r){4-5} \cmidrule(r){6-7} \cmidrule{8-10}
 \midrule
-clean records & 144 & 136 & 93 & 74 & 10.5 & 9.0 & 10355 & 10035 & -3.1\% \\
-$\sigma_y=0.020$ bar & 115 & 52 & 233 & 72 & 68.0 & 58.0 & 3095 & 3228 & +4.3\% \\
-$\rho^{\mathrm{miss}}=0.20$ & 135 & 68 & 279 & 98 & 48.0 & 39.0 & 3712 & 3745 & +0.9\% \\
-rate shocks, 0.005 day$^{-1}$ & 127 & 54 & 251 & 78 & 76.5 & 68.5 & 3550 & 3615 & +1.8\% \\
-$\varepsilon=0.25$ & 100 & 25 & 210 & 5 & 51.5 & 57.0 & 2882 & 3095 & +7.4\% \\
+clean records & 144 & 130 & 94 & 62 & 13.5 & 14.0 & 9872 & 10922 & +10.6\% \\
+$\sigma_y=0.020$ bar & 120 & 47 & 245 & 82 & 70.5 & 69.5 & 3062 & 3028 & -1.1\% \\
+$\rho^{\mathrm{miss}}=0.20$ & 136 & 68 & 306 & 120 & 53.0 & 46.0 & 3450 & 3640 & +5.5\% \\
+rate shocks, 0.005 day$^{-1}$ & 128 & 56 & 278 & 95 & 77.5 & 81.0 & 3452 & 3508 & +1.6\% \\
+$\varepsilon=0.25$ & 110 & 24 & 234 & 9 & 60.5 & 58.5 & 2772 & 3015 & +8.7\% \\
 \bottomrule
 \end{tabular}
 \end{table}

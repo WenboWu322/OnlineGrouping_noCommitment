@@ -3,6 +3,12 @@
 日期：2026-12-10。代码仓库：`OnlineGrouping_noCommitment`（本文件所在仓库）。
 **论文仓库 `thesis-overleaf` 本次一个字都没有改。**
 
+> **2026-12-11 更新**：本文件的数字来自当天及之前的运行（`results*/*_op`、`results_triggers/{ablation,grid,robustness,trace}/`）。
+> 此后控制器改成了"当天决策、当天执行"（`scenario.lead_days=0`）并删除了 lock 机制，论文正文引用的数字已全部改为
+> `results*/*_op2` 一代的结果，见 `docs/daily_cycle_and_no_locks_2026-12-11_zh.md`。
+> 触发集精简这一结论方向没有变，但具体数值、以及论文中的章节编号（Trigger Conditions 现为 §6.4.3）已不同。
+> `results_triggers/key_numbers.json` 是本报告当时的汇总，保留不动。
+
 对应论文位置：`STOCHASTIC PROBLEM EXPLORATION` §6.4.2 Trigger Conditions（`subsec:unc-triggers` 一带，§6.4.3 算法 `alg:unc-online` 里的 `\IF{a trigger condition holds}`）。
 
 ---

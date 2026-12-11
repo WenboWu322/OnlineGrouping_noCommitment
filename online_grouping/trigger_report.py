@@ -183,10 +183,10 @@ def main(argv: list[str] | None = None) -> None:
 # Arms of the trigger-set comparison, in the order they are printed, with the
 # wording used in the chapter.  The conditions are the ones of Section 6.4.2.
 TRIGGER_ARMS = (
-    ('S5_full', 'all conditions (1--5)'),
-    ('S5_proposed', 'conditions 4 and 6 (proposed)'),
-    ('S5_periodic_only', 'condition 6 only'),
-    ('S5_margin_only', 'condition 4 only'),
+    ('S5_full', 'five conditions'),
+    ('S5_proposed', 'margin and interval (proposed)'),
+    ('S5_periodic_only', 'interval only'),
+    ('S5_margin_only', 'margin only'),
 )
 CHANNEL_LABEL = {
     'clean': 'clean records',
@@ -241,22 +241,35 @@ TAB_OPEN = r'\begin{table}[htbp]' + chr(10) + r'\centering'
 
 CAPTION_TRIGGER = (
     r'\caption{Effect of the trigger set. Median over {seeds} paired seeds'
-    r' per entry. The arms differ only in the conditions of'
-    r' Section~\ref{subsec:unc-triggers} they act on, and run at the'
+    r' per entry. The arms differ only in what makes them solve, and run at the'
     r' operating point of the study ($m^{\mathrm{risk}}=2$ days,'
-    r' $L^{\mathrm{per}}=5$ days). $N^{\mathrm{slv}}$ is the number of solver'
-    r' calls, $N^{\mathrm{chg}}$ the number of changed plan dates,'
-    r' $A^{\mathrm{ref}}$ the \ac{PMEC}-days below the refilling alarm and'
-    r' $C^{\mathrm{tot}}$ the total cost; $p$ is the Wilcoxon signed-rank test'
-    r' of the paired cost difference against the first row.}')
+    r' $L^{\mathrm{per}}=5$ days). The set of Section~\ref{subsec:unc-triggers}'
+    r' is compared with the wider set it was reduced from, which solves in'
+    r' addition whenever a task appears,'
+    r' whenever a date already announced ceases to be admissible, and whenever'
+    r' the estimated leak rate of a compartment moves. $N^{\mathrm{slv}}$ is the'
+    r' number of solver calls, $N^{\mathrm{chg}}$ the number of changed plan'
+    r' dates, $A^{\mathrm{ref}}$ the \ac{PMEC}-days below the refilling alarm'
+    r' and $C^{\mathrm{tot}}$ the total cost; $p$ is the Wilcoxon signed-rank'
+    r' test of the paired cost difference against the first row.}')
 
 CAPTION_CHANNEL = (
     r'\caption{Sensitivity to the quality of the monitoring records. Median'
     r' over {seeds} paired seeds on instance~D. Each channel changes one'
     r' property of the records and leaves the two trigger sets otherwise'
-    r' identical; the columns repeat the measures of Table~\ref{tab:unc-triggers}'
-    r' for the full trigger set (full) and for the two conditions of the'
-    r' proposed method (4+6).}')
+    r' identical; the clean channel removes the noise, the quantisation and the'
+    r' gaps at once, and the last row widens the tolerance of the chance'
+    r' constraint. The columns repeat the measures of'
+    r' Table~\ref{tab:unc-triggers} for the wider trigger set (five) and for'
+    r' that of the proposed method (two).}')
+
+CAPTION_TIMING = (
+    r'\caption{The daily cycle that acts on the day it decides, against the'
+    r' same method one day late. Mean over {seeds} paired seeds per instance,'
+    r' with the two trigger conditions of the proposed method at the operating'
+    r' point ($m^{\mathrm{risk}}=2$ days, $L^{\mathrm{per}}=5$ days); the only'
+    r' difference is whether the plan may place work on the decision day. The'
+    r' measures are those of Table~\ref{tab:ch6-results}.}')
 
 
 def latex_trigger_table(tag: str, seeds: int) -> str:
@@ -268,21 +281,21 @@ def latex_trigger_table(tag: str, seeds: int) -> str:
     tex = [TAB_OPEN, CAPTION_TRIGGER.replace('{seeds}', str(seeds)),
            r'\label{tab:unc-triggers}',
            r'\footnotesize',
-           r'\begin{tabular}{@{}l l rrrr r@{}}',
+           r'\begin{tabular}{@{}l rrrr r@{}}',
            r'\toprule',
-           r'Instance & Trigger set & $N^{\mathrm{slv}}$ & $N^{\mathrm{chg}}$'
+           r'Trigger set & $N^{\mathrm{slv}}$ & $N^{\mathrm{chg}}$'
            r' & $A^{\mathrm{ref}}$ & $C^{\mathrm{tot}}$ & $p$ ' + BS,
            r'\midrule']
     last = list(VARIANT_LABEL)[-1]
     for v, vlab in VARIANT_LABEL.items():
-        tex.append(r'\multicolumn{7}{@{}l@{}}{\textbf{' + vlab + r'}} ' + BS)
+        tex.append(r'\multicolumn{6}{@{}l@{}}{\textbf{' + vlab + r'}} ' + BS)
         for arm, lab in TRIGGER_ARMS:
             m = med.get((v, arm))
             if not m:
                 continue
             pv = _f(summ.get((v, arm), {}).get('total_cost_p_vs_S5_full'))
             p = '--' if arm == 'S5_full' else _fmt_p(pv)
-            cells = (f'{v[0]} & {lab} & {m["solver_calls"]:.0f} & '
+            cells = (f'{lab} & {m["solver_calls"]:.0f} & '
                      f'{m["plan_changes"]:.0f} & {m["below_ref_days"]:.1f} & '
                      f'{m["total_cost"]:.0f} & {p} ')
             tex.append(cells + BS)
@@ -306,7 +319,7 @@ def latex_channel_table(tag: str, seeds: int) -> str:
            r' \multicolumn{2}{c}{$N^{\mathrm{chg}}$} &'
            r' \multicolumn{2}{c}{$A^{\mathrm{ref}}$} &'
            r' \multicolumn{3}{c}{$C^{\mathrm{tot}}$} ' + BS,
-           r' & full & 4+6 & full & 4+6 & full & 4+6 & full & 4+6 & $\Delta$ '
+           r' & five & two & five & two & five & two & five & two & $\Delta$ '
            + BS,
            r'\cmidrule(r){2-3} \cmidrule(r){4-5} \cmidrule(r){6-7}'
            r' \cmidrule{8-10}',
@@ -322,6 +335,43 @@ def latex_channel_table(tag: str, seeds: int) -> str:
                  f'{f["total_cost"]:.0f} & {p["total_cost"]:.0f} & '
                  f'{d:+.1f}' + chr(92) + '% ')
         tex.append(cells + BS)
+    tex += [r'\bottomrule', r'\end{tabular}', r'\end{table}']
+    return '\n'.join(tex) + '\n'
+
+
+def latex_timing_table(tag: str, seeds: int) -> str:
+    """Daily-cycle comparison, printed as Table~tab:unc-timing."""
+    path = OUT / f'timing{tag}' / 'timing_summary.csv'
+    if not path.exists():
+        return ''
+    rows = _rows(path)
+    num = lambda v: float(v) if v not in ('', None) else float('nan')
+    tex = [TAB_OPEN, CAPTION_TIMING.replace('{seeds}', str(seeds)),
+           r'\label{tab:unc-timing}',
+           r'\footnotesize',
+           r'\setlength{\tabcolsep}{3pt}',
+           r'\begin{tabular}{@{}l rrr rrr rr rr@{}}',
+           r'\toprule',
+           r' & \multicolumn{3}{c}{$C^{\mathrm{tot}}$} &'
+           r' \multicolumn{3}{c}{$A^{\mathrm{ref}}$} &'
+           r' \multicolumn{2}{c}{$N^{\mathrm{chg}}$} &'
+           r' \multicolumn{2}{c}{$N^{\mathrm{slv}}$} ' + BS,
+           r' & $d{+}1$ & $d$ & $\Delta$ & $d{+}1$ & $d$ & $\Delta$ &'
+           r' $d{+}1$ & $d$ & $d{+}1$ & $d$ ' + BS,
+           r'\cmidrule(r){2-4} \cmidrule(r){5-7} \cmidrule(r){8-9}'
+           r' \cmidrule(l){10-11}',
+           r'\midrule']
+    for r in rows:
+        v = r['variant']
+        c1, c0 = num(r['total_cost_lag_one_day']), num(r['total_cost_same_day'])
+        a1, a0 = num(r['below_ref_days_lag_one_day']), num(r['below_ref_days_same_day'])
+        n1, n0 = num(r['plan_changes_lag_one_day']), num(r['plan_changes_same_day'])
+        s1, s0 = num(r['solver_calls_lag_one_day']), num(r['solver_calls_same_day'])
+        tex.append(f'{VARIANT_LABEL.get(v, v)} & {c1:.0f} & {c0:.0f} & '
+                   f'{100*(c0-c1)/c1:+.1f}' + chr(92) + '% & '
+                   f'{a1:.1f} & {a0:.1f} & {a0-a1:+.1f} & '
+                   f'{n1:.1f} & {n0:.1f} & '
+                   f'{s1:.1f} & {s0:.1f} ' + BS)
     tex += [r'\bottomrule', r'\end{tabular}', r'\end{table}']
     return '\n'.join(tex) + '\n'
 
@@ -408,9 +458,12 @@ def latex_main(argv: list[str] | None = None) -> None:
     (tex / 'tab_ch6_triggers.tex').write_text(latex_trigger_table(args.tag, args.seeds))
     (tex / 'tab_ch6_channels.tex').write_text(
         latex_channel_table(args.tag, args.channel_seeds))
+    timing = latex_timing_table(args.tag, args.seeds)
+    if timing:
+        (tex / 'tab_ch6_timing.tex').write_text(timing)
     fig = trigger_figure(args.tag)
-    print(f'wrote {tex}/tab_ch6_triggers.tex, tab_ch6_channels.tex'
-          + (f', {fig}' if fig else ''))
+    print(f'wrote {tex}/tab_ch6_triggers.tex, tab_ch6_channels.tex,'
+          f' tab_ch6_timing.tex' + (f', {fig}' if fig else ''))
 
 
 if __name__ == '__main__':

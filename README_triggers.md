@@ -140,41 +140,51 @@ equivalence check describes the trigger reduction only.
 ## Operating point of the thesis study
 
 The Chapter 6 text reports the method at $m^{\mathrm{risk}}=2$ days with
-$L^{\mathrm{per}}=5$ days, read off the grid of Section 6.6.4 of the chapter.
-Every block run at that point carries the suffix `_op`, so the artifacts at the
-configuration default stay in place:
+$L^{\mathrm{per}}=5$ days, read off the grid of Section 6.6.5 of the chapter.
+Every block run at that point carries a suffix; `_op` is the generation of
+numbers produced before the daily cycle and the removal of locks, **`_op2` is
+the one the thesis quotes now** (see
+`docs/daily_cycle_and_no_locks_2026-12-11_zh.md`):
 
 ```bash
-python3 -m online_grouping.trigger_study --grid --jobs 16          # grid, at default
-python3 -m online_grouping.experiment --seeds 30 --jobs 16 \
-        --out results/main_op --set policy.risk_margin_days=2 \
+python3 -m online_grouping.experiment --seeds 30 --jobs 18 \
+        --out results/main_op2 --set policy.risk_margin_days=2 \
         --set policy.replan_max_interval=5                          # main comparison
-python3 -m online_grouping.figures --results results/main_op --out results/main_op/figures
-python3 -m online_grouping.tex_table --results results/main_op --out results/tables_op
-python3 -m online_grouping.trigger_study --ablation --robustness --trace \
-        --m-risk 2 --L-per 5 --tag _op --jobs 16
-python3 -m online_grouping.trigger_report --latex --tag _op --channel-seeds 20
+python3 -m online_grouping.figures --results results/main_op2 --out results/main_op2/figures
+python3 -m online_grouping.tex_table --results results/main_op2 --out results/tables_op2
+python3 -m online_grouping.trigger_study --block ablation    --m-risk 2 --L-per 5 --tag _op2 --seeds 30 --jobs 18
+python3 -m online_grouping.trigger_study --block robustness  --m-risk 2 --L-per 5 --tag _op2 --grid-seeds 20 --jobs 18
+python3 -m online_grouping.trigger_study --block timing      --m-risk 2 --L-per 5 --tag _op2 --seeds 30 --jobs 18
+python3 -m online_grouping.trigger_study --block grid        --m-risk 2 --L-per 5 --tag _op2 --grid-seeds 20 --jobs 18
+python3 -m online_grouping.trigger_study --block trace       --m-risk 2 --L-per 5 --tag _op2 --jobs 18
+python3 -m online_grouping.trigger_report --latex --tag _op2 --seeds 30 --channel-seeds 20
+TAG=_op2 ./sync_thesis_assets.sh
 ```
 
 `--m-risk`, `--L-per` and `--tag` are propagated to every block, so the
-comparison of trigger sets, the record-quality sensitivity and the trace
-describe the same configuration as the main table. `verify` refuses a non-default
-operating point, because its reference was frozen at the default.
+comparison of trigger sets, the daily-cycle comparison, the record-quality
+sensitivity, the parameter sweep and the trace describe the same configuration
+as the main table. `verify` refuses a non-default operating point, because its
+reference was frozen at the default and predates these changes.
 
 What the thesis reads from here:
 
 | thesis object | source |
 |---|---|
-| Table 6.3 `tab:unc-main` | `results/tables_op/tab_ch6_main_combined.tex` from `results/main_op` |
-| Table 6.4 `tab:unc-triggers` | `results_triggers/latex/tab_ch6_triggers.tex` from `results_triggers/ablation_op` |
-| Table 6.5 `tab:unc-channels` | `results_triggers/latex/tab_ch6_channels.tex` from `results_triggers/robustness_op` |
-| Figure 6.3 `fig:unc-triggers` | `results_triggers/figures/fig_ch6_triggers.pdf` from `results_triggers/grid` |
+| Table 6.3 `tab:ch6-results` | `results/tables_op2/tab_ch6_main_combined.tex`, from `results/main_op2` |
+| Table 6.4 `tab:unc-timing` | `results_triggers/latex/tab_ch6_timing.tex`, from `results_triggers/timing_op2` |
+| Table 6.5 `tab:unc-triggers` | `results_triggers/latex/tab_ch6_triggers.tex`, from `results_triggers/ablation_op2` |
+| Table 6.6 `tab:unc-channels` | `results_triggers/latex/tab_ch6_channels.tex`, from `results_triggers/robustness_op2` |
+| Figure 6.3 `fig:unc-triggers` | `results_triggers/figures/fig_ch6_triggers.pdf`, from `results_triggers/grid_op2` |
 
-`Thesis/tables/tab_ch6_main_combined.tex` was regenerated at the operating
-point; the per-variant tables and the sensitivity tables in `Thesis/tables/`
-still come from the pre-reduction suite and are not `\input` by the chapter.
-Regenerating them means re-running `run_experiments.sh` without the pin above,
-which is a decision about the published numbers, not a mechanical step.
+`Table~\ref{tab:ch6-results}` and the tables of the trigger studies report the
+mean and the median respectively, which is what their captions say; the
+generator in `online_grouping/tex_table.py` writes the means.
+
+The per-variant tables and the sensitivity tables in `Thesis/tables/` still come
+from the pre-reduction suite and are not `\input` by the chapter. Regenerating
+them means re-running `run_experiments.sh` without the pin above, which is a
+decision about the published numbers, not a mechanical step.
 
 ## Still open
 

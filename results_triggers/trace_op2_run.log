@@ -1,0 +1,9 @@
+Restricted license - for non-production use only - expires 2028-11-29
+[trace] 1086 day-rows, 334 risk events -> /home/ubadmin/projects/hd-thesis-opt/og/results_triggers/trace_op2
+{
+ "trace": {
+  "day_rows": 1086,
+  "risk_events": 334,
+  "out": "/home/ubadmin/projects/hd-thesis-opt/og/results_triggers/trace_op2"
+ }
+}

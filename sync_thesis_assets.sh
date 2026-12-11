@@ -40,7 +40,21 @@ fi
 if compgen -G "results/tables/*.tex" > /dev/null; then
   cp -v results/tables/*.tex "$THESIS/Thesis/tables/"
 fi
-cp -v results/main/summary.csv "$THESIS/Thesis/tables/ch6_summary_main.csv"
+TAG=${TAG:-_op2}
+if [ -f "results/tables${TAG}/tab_ch6_main_combined.tex" ]; then
+  cp -v "results/tables${TAG}/tab_ch6_main_combined.tex" "$THESIS/Thesis/tables/"
+fi
+for f in tab_ch6_triggers tab_ch6_channels tab_ch6_timing; do
+  if [ -f "results_triggers/latex/$f.tex" ]; then
+    cp -v "results_triggers/latex/$f.tex" "$THESIS/Thesis/tables/"
+  fi
+done
+if [ -f results_triggers/figures/fig_ch6_triggers.pdf ]; then
+  cp -v results_triggers/figures/fig_ch6_triggers.pdf "$THESIS/Thesis/figures/"
+fi
+if [ -f results/main/summary.csv ]; then
+  cp -v results/main/summary.csv "$THESIS/Thesis/tables/ch6_summary_main.csv"
+fi
 # rows.csv (per-seed rows, ~0.8 MB) stays in this repository; the thesis
 # carries the summary so that every quoted median remains traceable
 echo "assets synced to $THESIS"

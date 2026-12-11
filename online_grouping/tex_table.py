@@ -75,7 +75,7 @@ def main_table(rows, variant: str) -> str:
         r"""\begin{table}[htbp]
 \centering
 \caption{Online grouping under data uncertainty -- variant %(label)s
-(median over 30 seeds; $C^{\mathrm{tot}}$ total cost, $n_b$ interventions in the field,
+(mean over 30 seeds; $C^{\mathrm{tot}}$ total cost, $n_b$ interventions in the field,
 $n$ refilling tasks, $\Phi^{\mathrm{pen}}$ shift penalty, $A^{\mathrm{ref}}$ asset-days below
 the refilling alarm, $A^{\mathrm{floor}}$ asset-days below the pressure floor,
 $N^{\mathrm{chg}}$ plan changes, $n/n_b$ tasks per intervention,
@@ -179,7 +179,7 @@ def sensitivity_table(main_rows, sweep_rows, sweep: str, variant: str) -> str:
     head = (r"""\begin{table}[htbp]
 \centering
 \caption{Sensitivity of the online policies to %(sweep)s (variant %(label)s,
-median over 20 seeds; ``base'' is the corresponding entry of
+mean over 20 seeds; ``base'' is the corresponding entry of
 Table~\ref{tab:ch6-results-%(tag)s}).}
 \label{tab:ch6-sens-%(tag)s-%(short)s}
 \footnotesize
@@ -251,7 +251,7 @@ MAIN_COLS = (('$C^{\\mathrm{tot}}$', 'total_cost_mean', 0),
 def main_combined(rows, seeds: int) -> str:
     head = (r"""\begin{table}[htbp]
 \centering
-\caption{Online grouping under data uncertainty: median over %(seeds)d seeds
+\caption{Online grouping under data uncertainty: mean over %(seeds)d seeds
 per policy and variant. $C^{\mathrm{tot}}$ is the total cost, $n_b$ the
 interventions in the field, $n$ the refilling tasks served, $n/n_b$ the
 consolidation ratio, $\Phi^{\mathrm{pen}}$ the shift penalty evaluated

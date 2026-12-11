@@ -1,0 +1,40 @@
+\begin{table}[htbp]
+\centering
+\caption{Effect of the sensitivity axes on total cost and on alarm
+exposure, as the median difference to the corresponding entry of
+Table~\ref{tab:ch6-results} (20 seeds). S3 is the deterministic
+Chapter~\ref{chap:grouping} method operated online, S5 the proposed
+scheme. A positive entry means higher cost or higher exposure.}
+\label{tab:ch6-sensitivity}
+\setlength{\tabcolsep}{4pt}
+\footnotesize
+\begin{tabular}{@{}l l rr rr@{}}
+\toprule
+Axis & Variant & \multicolumn{2}{c}{$\Delta C^{\mathrm{tot}}$}
+     & \multicolumn{2}{c}{$\Delta A^{\mathrm{ref}}$} \\
+\cmidrule(r){3-4}\cmidrule(r){5-6}
+& & S3 & S5 & S3 & S5 \\
+\midrule
+
+$\sigma_y=0.020$ ($3\times$ nominal) & A & +290 & +445 & +13.5 & +10.5 \\
+$\sigma_y=0.020$ ($3\times$ nominal) & C & +420 & +368 & +14.5 & +22.0 \\
+clean records & A & -230 & -2 & -2.0 & -7.5 \\
+$20\%$ records missing & A & +380 & +362 & -4.0 & -8.0 \\
+$\varepsilon=0.01$ & A & +28 & +108 & +2.5 & -4.0 \\
+$\varepsilon=0.10$ & A & +28 & +108 & +2.5 & -4.0 \\
+$\varepsilon=0.25$ & A & +28 & +108 & +2.5 & -4.0 \\
+sudden leaks ($5\times10^{-3}$ per day) & C & +440 & +395 & +12.0 & +18.5 \\
+sudden leaks ($5\times10^{-3}$ per day) & D & +618 & +622 & +16.5 & +29.0 \\
+$\Delta^{\mathrm{delay}}=3$ days & D & +182 & +205 & -15.0 & -13.5 \\
+$\Delta^{\mathrm{delay}}=10$ days & D & -78 & +18 & +3.5 & +11.5 \\
+$\Delta^{\mathrm{delay}}=20$ days & D & -78 & +18 & +3.5 & +11.5 \\
+$\Delta^{\mathrm{adv}}=6$ days & D & -200 & -145 & -0.5 & -10.0 \\
+$L^{\mathrm{win}}=20$ days & D & -38 & +15 & +6.0 & +3.5 \\
+$K^{\mathrm{clus}}=3$ tasks per visit & D & +1408 & +1362 & -20.0 & -24.0 \\
+$K^{\mathrm{clus}}=5$ tasks per visit & D & +398 & +425 & -4.0 & -9.0 \\
+cluster scatter, sd 8 d & D & +122 & +150 & +1.5 & +7.0 \\
+cluster scatter, sd 15 d & D & +110 & +120 & +1.0 & +7.5 \\
+$\eta^{+}=20$ per day of delay & D & +482 & +538 & -30.0 & -23.5 \\
+\bottomrule
+\end{tabular}
+\end{table}

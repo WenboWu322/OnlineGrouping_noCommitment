@@ -1,35 +1,35 @@
 \begin{table}[htbp]
 \centering
-\caption{Effect of the trigger set. Median over 30 paired seeds per entry. The arms differ only in the conditions of Section~\ref{subsec:unc-triggers} they act on, and run at the operating point of the study ($m^{\mathrm{risk}}=2$ days, $L^{\mathrm{per}}=5$ days). $N^{\mathrm{slv}}$ is the number of solver calls, $N^{\mathrm{chg}}$ the number of changed plan dates, $A^{\mathrm{ref}}$ the \ac{PMEC}-days below the refilling alarm and $C^{\mathrm{tot}}$ the total cost; $p$ is the Wilcoxon signed-rank test of the paired cost difference against the first row.}
+\caption{Effect of the trigger set. Median over 30 paired seeds per entry. The arms differ only in what makes them solve, and run at the operating point of the study ($m^{\mathrm{risk}}=2$ days, $L^{\mathrm{per}}=5$ days). The set of Section~\ref{subsec:unc-triggers} is compared with the wider set it was reduced from, which solves in addition whenever a task appears, whenever a date already announced ceases to be admissible, and whenever the estimated leak rate of a compartment moves. $N^{\mathrm{slv}}$ is the number of solver calls, $N^{\mathrm{chg}}$ the number of changed plan dates, $A^{\mathrm{ref}}$ the \ac{PMEC}-days below the refilling alarm and $C^{\mathrm{tot}}$ the total cost; $p$ is the Wilcoxon signed-rank test of the paired cost difference against the first row.}
 \label{tab:unc-triggers}
 \footnotesize
-\begin{tabular}{@{}l l rrrr r@{}}
+\begin{tabular}{@{}l rrrr r@{}}
 \toprule
-Instance & Trigger set & $N^{\mathrm{slv}}$ & $N^{\mathrm{chg}}$ & $A^{\mathrm{ref}}$ & $C^{\mathrm{tot}}$ & $p$ \\
+Trigger set & $N^{\mathrm{slv}}$ & $N^{\mathrm{chg}}$ & $A^{\mathrm{ref}}$ & $C^{\mathrm{tot}}$ & $p$ \\
 \midrule
-\multicolumn{7}{@{}l@{}}{\textbf{A: low density, uniform}} \\
-A & all conditions (1--5) & 76 & 74 & 25.5 & 2255 & -- \\
-A & conditions 4 and 6 (proposed) & 42 & 29 & 22.0 & 2345 & 0.136 \\
-A & condition 6 only & 33 & 12 & 27.0 & 2352 & 0.019 \\
-A & condition 4 only & 4 & 0 & 1012.0 & 10675 & $<10^{-3}$ \\
+\multicolumn{6}{@{}l@{}}{\textbf{A: low density, uniform}} \\
+five conditions & 86 & 92 & 32.0 & 2100 & -- \\
+margin and interval (proposed) & 40 & 34 & 27.5 & 2168 & 0.024 \\
+interval only & 32 & 18 & 33.0 & 2068 & 0.974 \\
+margin only & 4 & 0 & 1012.0 & 10675 & $<10^{-3}$ \\
 \midrule
-\multicolumn{7}{@{}l@{}}{\textbf{B: low density, clustered}} \\
-B & all conditions (1--5) & 68 & 89 & 23.0 & 1662 & -- \\
-B & conditions 4 and 6 (proposed) & 31 & 28 & 18.5 & 1685 & 0.596 \\
-B & condition 6 only & 24 & 9 & 20.5 & 1642 & 0.719 \\
-B & condition 4 only & 3 & 0 & 1043.5 & 11008 & $<10^{-3}$ \\
+\multicolumn{6}{@{}l@{}}{\textbf{B: low density, clustered}} \\
+five conditions & 72 & 108 & 28.5 & 1515 & -- \\
+margin and interval (proposed) & 30 & 32 & 23.0 & 1562 & 0.863 \\
+interval only & 24 & 18 & 26.0 & 1522 & 0.475 \\
+margin only & 3 & 0 & 1060.0 & 11220 & $<10^{-3}$ \\
 \midrule
-\multicolumn{7}{@{}l@{}}{\textbf{C: high density, uniform}} \\
-C & all conditions (1--5) & 132 & 283 & 69.5 & 3652 & -- \\
-C & conditions 4 and 6 (proposed) & 56 & 81 & 55.5 & 3745 & 0.053 \\
-C & condition 6 only & 36 & 22 & 74.0 & 3775 & 0.001 \\
-C & condition 4 only & 10 & 7 & 810.5 & 9750 & $<10^{-3}$ \\
+\multicolumn{6}{@{}l@{}}{\textbf{C: high density, uniform}} \\
+five conditions & 138 & 308 & 68.5 & 3510 & -- \\
+margin and interval (proposed) & 56 & 90 & 69.5 & 3600 & 0.086 \\
+interval only & 36 & 44 & 81.5 & 3560 & 0.491 \\
+margin only & 10 & 11 & 809.0 & 9792 & $<10^{-3}$ \\
 \midrule
-\multicolumn{7}{@{}l@{}}{\textbf{D: high density, clustered}} \\
-D & all conditions (1--5) & 115 & 233 & 51.5 & 2940 & -- \\
-D & conditions 4 and 6 (proposed) & 49 & 54 & 44.0 & 3052 & 0.077 \\
-D & condition 6 only & 33 & 18 & 51.5 & 3060 & 0.017 \\
-D & condition 4 only & 9 & 4 & 818.0 & 9562 & $<10^{-3}$ \\
+\multicolumn{6}{@{}l@{}}{\textbf{D: high density, clustered}} \\
+five conditions & 120 & 260 & 60.0 & 2798 & -- \\
+margin and interval (proposed) & 48 & 70 & 51.0 & 2888 & 0.023 \\
+interval only & 32 & 36 & 61.5 & 2850 & 0.797 \\
+margin only & 9 & 4 & 817.0 & 9452 & $<10^{-3}$ \\
 \bottomrule
 \end{tabular}
 \end{table}

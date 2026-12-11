@@ -89,8 +89,10 @@
 
 一句话结论（数字见 `results_triggers/timing_op2/timing_summary.csv` 与 `ablation_op2/summary.csv`）：
 
-* 提前期 0 天相对 1 天：暴露更低（过期任务提前一天派出）、计划改动与求解次数都更少，成本略升；`below_min_days` 保持 0。
-* 取消 lock 之后：`N^chg` 的语义变化（不再有硬约束被解除），稳定性完全由 `η^stab` 与触发次数决定；`commitment_released` 次数明显下降，因为不再有"锁住的日期变得不可行"。
+实测（30 配对种子，操作点；`timing_op2/timing_summary.csv`）：
+
+* 提前期 0 天相对 1 天：成本几乎不动（A +2.9%、B −1.1%、C −0.0%、D +0.5%，均不显著）；暴露 `A^ref` 下降 3.4–17.1 天（相对减少 11%–25%）；改动日期 `N^chg` 减少 24%–34%；求解次数减少 2.2–3.6 次。机制：当天决策可以当天处理夜间恶化；同时"为明天安排的日期在明天必须重排"这一强制改动被消除。
+* 取消 lock 之后：稳定性完全由 `η^stab` 与触发次数决定。实测 `S5_proposed` 的 `N^chg` 为 33/33/99/71（A/B/C/D 均值），即 interval 策略 `S2` 的 103/125/366/315 与 daily 策略 `S6` 的 135/132/335/278 的 23%–32%；`commitment_released`（已宣布日期变得不可行而被放弃）中位数每 run 3–7 次，全部计入 `N^chg` 与 shift 成本。`S5_proposed` 的 `below_min_days` 在四个 instance 上均为 0。
 
 ## 5. 复现
 
