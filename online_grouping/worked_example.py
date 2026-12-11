@@ -300,16 +300,18 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
     rec_r = np.asarray([r[2] for r in rec], dtype=float)
 
     fig, (ax1, ax2, ax3) = plt.subplots(
-        3, 1, figsize=(7.0, 6.6), sharex=True,
-        gridspec_kw=dict(height_ratios=[1.9, 0.62, 1.0], hspace=0.07))
+        3, 1, figsize=(7.0, 5.9), sharex=True,
+        gridspec_kw=dict(height_ratios=[1.85, 0.55, 0.92], hspace=0.07))
     fig.subplots_adjust(left=0.115, right=0.985, top=0.99, bottom=0.10)
 
     # ---- panel (a): the record, the pressure behind it, the estimate of it
     ax1.fill_between(day, est - 2 * sdv, est + 2 * sdv, color='C0', alpha=0.18,
-                     lw=0, label=r'$\widehat{p}_i \pm 2\sigma_i$')
+                     lw=0, step='post',
+                     label=r'estimate and its $2\sigma_i$ interval')
     ax1.plot(rec_d, rec_y, ls='none', marker='.', ms=4.2, color='0.42',
              label='record reported to the operator')
-    ax1.plot(day, est, color='C0', lw=1.2, label='filtered estimate')
+    ax1.plot(day, est, color='C0', lw=1.2, drawstyle='steps-post',
+             label='filtered estimate')
     ax1.axhline(s.p_ref, color='0.4', lw=0.9, ls='--')
     ax1.axhline(s.p_min, color='crimson', lw=0.9, ls='-.')
     ax1.text(hi - 0.3, s.p_ref + 0.007, r'$p^{\mathrm{ref}}$', ha='right',
@@ -359,8 +361,8 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
     ax2.plot(rec_d, rec_r, ls='none', marker='o', ms=2.8, color='0.35',
              label='record $-$ pressure')
     ax2.fill_between(day, est - truth - 2 * sdv, est - truth + 2 * sdv,
-                     color='C0', alpha=0.18, lw=0)
-    ax2.plot(day, est - truth, color='C0', lw=1.1,
+                     color='C0', alpha=0.18, lw=0, step='post')
+    ax2.plot(day, est - truth, color='C0', lw=1.1, drawstyle='steps-post',
              label='filtered estimate $-$ pressure')
     ax2.axhline(0, color='0.3', lw=0.7)
     span = max(float(np.nanmax(np.abs(rec_r))) if rec_r.size else 0.0,
@@ -436,6 +438,9 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
     ax3.set_xlabel('day', fontsize=8.5)
     ax3.tick_params(labelsize=8)
     ax3.set_xticks(range(int(lo) // 5 * 5, int(hi) + 1, 5))
+    ax3.set_xticks(range(int(lo), int(hi) + 1, 1), minor=True)
+    for ax in (ax1, ax2, ax3):
+        ax.tick_params(axis='x', which='minor', length=2.0, color='0.5')
     ax3.grid(axis='x', lw=0.4, alpha=0.3)
     ax3.legend(loc='upper left', fontsize=7.2, framealpha=0.94, borderpad=0.35,
                handlelength=1.1, ncol=2, columnspacing=1.0)
@@ -568,7 +573,8 @@ def facts(cfg, hist, pred, pmec, window) -> dict:
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
-    keys = ['day', 'p_true', 'record', 'estimate', 'sd', 'p_hat', 'alpha_hat',
+    keys = ['day', 'p_true', 'record', 'estimate', 'sd_post', 'sd', 'p_hat',
+            'alpha_hat',
             'tau0', 'deadline', 'earliest', 'latest_in_window', 'assigned',
             'slack_planned', 'slack_earliest', 'solved', 'reasons', 'shock',
             'executed']
@@ -636,6 +642,7 @@ def main() -> None:
         i = idx.get(r['day'])
         r['record'] = None if i is None else series['record'][i]
         r['estimate'] = None if i is None else series['estimate'][i]
+        r['sd_post'] = None if i is None else series['sd'][i]
     write_csv(out / 'example_trace.csv', hist['rows'])
     events = ([dict(kind='solve', day=d, detail=r)
                for d, r in sorted(hist['solves'].items())]
