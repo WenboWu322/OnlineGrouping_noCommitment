@@ -58,6 +58,13 @@ fi
 if [ -f results/main/summary.csv ]; then
   cp -v results/main/summary.csv "$THESIS/Thesis/tables/ch6_summary_main.csv"
 fi
+# The evaluation matrix the chapter quotes (its table and its figure) is
+# regenerated straight from the operating-point runs, so that a fresh suite
+# cannot leave the chapter quoting a stale number.
+if [ -f results/main_op2/rows.csv ]; then
+  python3 -m online_grouping.matrix_report --results results/main_op2 \
+    --tables "$THESIS/Thesis/tables" --figures "$THESIS/Thesis/figures" | head -1
+fi
 # rows.csv (per-seed rows, ~0.8 MB) stays in this repository; the thesis
 # carries the summary so that every quoted median remains traceable
 echo "assets synced to $THESIS"

@@ -135,3 +135,13 @@ per window is recorded in the run's solver log.
   invents duplicate tasks.
 * The offline clairvoyant reference O2 (`O2_offline_clair`) separates the
   price of imperfect data from the price of rolling visibility.
+
+## The two-policy matrix (Table 6.3 and Figure 6.5 of the chapter)
+
+`python -m online_grouping.matrix_report` reduces `results/main_op2/rows.csv` to
+the means the closing sections of Chapter 6 quote, writes the chapter's table and
+figure straight into the thesis, and prints the values the running text refers to.
+The two policies are `S1_reactive` (R, the reactive reference: no forecast, one
+task per mobilisation) and `S5_proposed` (P). The remaining arms of the study stay
+out of the chapter, and the module is deliberately small enough to read in one
+sitting.
