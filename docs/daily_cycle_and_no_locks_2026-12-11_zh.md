@@ -94,6 +94,14 @@
 * 提前期 0 天相对 1 天：成本几乎不动（A +2.9%、B −1.1%、C −0.0%、D +0.5%，均不显著）；暴露 `A^ref` 下降 3.4–17.1 天（相对减少 11%–25%）；改动日期 `N^chg` 减少 24%–34%；求解次数减少 2.2–3.6 次。机制：当天决策可以当天处理夜间恶化；同时"为明天安排的日期在明天必须重排"这一强制改动被消除。
 * 取消 lock 之后：稳定性完全由 `η^stab` 与触发次数决定。实测 `S5_proposed` 的 `N^chg` 为 33/33/99/71（A/B/C/D 均值），即 interval 策略 `S2` 的 103/125/366/315 与 daily 策略 `S6` 的 135/132/335/278 的 23%–32%；`commitment_released`（已宣布日期变得不可行而被放弃）中位数每 run 3–7 次，全部计入 `N^chg` 与 shift 成本。`S5_proposed` 的 `below_min_days` 在四个 instance 上均为 0。
 
+### 顺序不变量与逐任务证据（`online_grouping.daily_cycle_check`）
+
+`python3 -m online_grouping.daily_cycle_check --variant D_high_cluster --seed 3`
+
+它监视一次真实运行，检查四件事：任何一次规划都不早于当天记录被读取；规划不会把任务放到已经过去的日子；某一天执行的正是当天规划放到那天的任务；当天记录在当天工作做完之后才进入滤波器。四项都必须为 0。随后它用同一份代码与同一种子跑一遍 `lead_days=1`，逐任务比较"实际执行日"，这就是当天周期收益的 trace 证据（例如 D seed 3：45 个任务更早执行、30 个更晚、21 个相同，`N^chg` 5 vs 47）。
+
+配对显著性（30 种子，Wilcoxon，`timing_op2/rows.csv`）：成本四个 instance 全部不显著（p = 0.061 / 0.651 / 0.51 / 0.517）；`A^ref` 全部显著（p ≤ 0.012，dense 两个 ≤ 8e-4）；`N^chg` 与 `fallbacks` 全部显著（p ≤ 7e-4）。
+
 ## 5. 复现
 
 ```bash
@@ -105,6 +113,7 @@ python3 -m online_grouping.tex_table --results results/main_op2 --out results/ta
 python3 -m online_grouping.trigger_study --block ablation   --m-risk 2 --L-per 5 --tag _op2 --seeds 30 --jobs 18
 python3 -m online_grouping.trigger_study --block robustness --m-risk 2 --L-per 5 --tag _op2 --grid-seeds 20 --jobs 18
 python3 -m online_grouping.trigger_study --block timing     --m-risk 2 --L-per 5 --tag _op2 --seeds 30 --jobs 18
+python3 -m online_grouping.daily_cycle_check --variant D_high_cluster --seed 3   # 顺序不变量 + 逐任务证据
 python3 -m online_grouping.trigger_study --block grid       --m-risk 2 --L-per 5 --tag _op2 --grid-seeds 20 --jobs 18
 python3 -m online_grouping.trigger_study --block trace      --m-risk 2 --L-per 5 --tag _op2 --jobs 18
 python3 -m online_grouping.trigger_report --latex --tag _op2 --channel-seeds 20

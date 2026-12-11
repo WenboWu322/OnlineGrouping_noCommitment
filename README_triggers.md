@@ -87,6 +87,12 @@ python3 -m online_grouping.trigger_study --block trace --grid-seeds 3
 | `timing` | what is the same-day cycle of Section 6.4.1 worth, on its own? | `results_triggers/timing{_tag}/{rows.csv,timing_summary.csv,json}` |
 | `trace` | which condition fires on which day, and for which task? | `results_triggers/trace/{decision_days.csv,risk_margin_events.csv}` |
 
+The order of operations of the daily cycle itself, which no summary can show,
+is checked by `python3 -m online_grouping.daily_cycle_check`: it watches a run,
+asserts that no plan is preceded by the record of its own day and that a day
+executes exactly what that day's plan placed on it, then reruns the same seed
+with a one-day lead and compares the day each task was carried out.
+
 `results_triggers/prechange_reference/` is the frozen reference for `verify`:
 960 runs (4 variants × 30 seeds × 8 policies) produced by the code **before**
 the reduction. It must not be regenerated with the new code, or the check loses
