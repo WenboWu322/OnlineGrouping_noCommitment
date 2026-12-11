@@ -1,0 +1,370 @@
+"""The proposed procedure, measured on its own.
+
+Chapter 6 asks what the online procedure does: how well it knows the pressure
+behind imperfect observations, what plans it produces, how often it solves and
+how much it moves.  Nothing here is compared with another policy; the arms of the
+comparison live on in :mod:`online_grouping.matrix_report` and
+:mod:`online_grouping.policies` for later use.
+
+The study runs ``S5_proposed`` over the four instances and the thirty seeds of
+the main suite, at the operating point of the chapter, and keeps from each run
+what the chapter reports:
+
+    results_method/runs.csv    one row per run, every measure in it
+
+From that file, with nothing entered by hand:
+
+    Thesis/tables/tab_ch6_method.tex      the measures, one column per instance
+    Thesis/figures/fig_ch6_method.pdf     solves, consolidation, spread over seeds
+    Thesis/figures/fig_ch6_predictive.pdf coverage of the bound, error of the date
+
+Run ``python -m online_grouping.method_study`` (add ``--jobs 8``).  ``PYTHONHASHSEED=0``
+makes the tie-breaking of the window problem repeatable; see ``run_experiments.sh``.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+import time
+
+import numpy as np
+
+from .config import Config, PolicyConfig, trigger_names
+from .controller import OnlineRunner, World
+from .metrics import calibration_metrics
+from .experiment import VARIANTS
+from .policies import strategies
+
+# The operating point the chapter states, and the chapter's figure is drawn at:
+# the margin condition acts two days before a limit, the interval condition after
+# five days.  These are not the module defaults, so the study asks for them.
+RISK_MARGIN_DAYS = 2.0
+MAX_INTERVAL_DAYS = 5
+
+POLICY = 'S5_proposed'
+VARIANT_ORDER = ('A_low_uniform', 'B_low_cluster', 'C_high_uniform',
+                 'D_high_cluster')
+INSTANCE = {'A_low_uniform': 'A', 'B_low_cluster': 'B',
+            'C_high_uniform': 'C', 'D_high_cluster': 'D'}
+LEADS = (1, 5, 10, 20, 40, 60)
+
+
+def policy_config() -> PolicyConfig:
+    return PolicyConfig(risk_margin_days=RISK_MARGIN_DAYS,
+                        replan_max_interval=MAX_INTERVAL_DAYS)
+
+
+def run_one(args):
+    variant, seed = args
+    cfg = Config(scenario=VARIANTS[variant], policy=policy_config(), seed=seed)
+    strategy = next(s for s in strategies() if s.name == POLICY)
+    started = time.perf_counter()
+    res = OnlineRunner(cfg, World(cfg), strategy).run()
+    c = dict(res.cost, wall_seconds=time.perf_counter() - started,
+             **calibration_metrics(res.truth_log, res.forecast_log))
+
+    reasons = Counter()
+    for s in res.solver_log:
+        r = set(filter(None, str(s.get('reasons', '')).split(';')))
+        if {'margin', 'periodic'} <= r:
+            reasons['both'] += 1
+        elif 'margin' in r:
+            reasons['margin'] += 1
+        elif 'periodic' in r:
+            reasons['interval'] += 1
+        else:
+            reasons['other'] += 1
+
+    per_day = Counter(e['executed_day'] for e in res.execution_log)
+    alone = sum(1 for k, v in per_day.items() if v == 1)
+    tasks_alone = sum(v for v in per_day.values() if v == 1)
+    released = sum(1 for f in res.fallback_log
+                   if f.get('reason') == 'commitment_released')
+    cluster_released = sum(1 for f in res.fallback_log
+                           if f.get('reason') in ('urgent', 'relaxed'))
+
+    row = dict(variant=variant, seed=seed, policy=POLICY,
+               # money
+               total_cost=c['total_cost'], setup_cost=c['setup_cost'],
+               shift_penalty=c['shift_penalty'],
+               emergency_cost=c['emergency_cost'],
+               # work
+               tasks=c['interventions'], dispatches=c['dispatches'],
+               tasks_per_dispatch=c['tasks_per_dispatch'],
+               tasks_alone=tasks_alone, days_alone=alone,
+               max_load=max(per_day.values()) if per_day else 0,
+               # exposure
+               below_ref_days=c['below_ref_days'],
+               below_min_days=c['below_min_days'],
+               min_pressure=c['min_pressure'],
+               # how the plan is run
+               solves=c['solver_calls'],
+               solves_interval=reasons['interval'], solves_margin=reasons['margin'],
+               solves_both=reasons['both'], solves_other=reasons['other'],
+               days_without_solve=c['days_without_solve'],
+               plan_changes=c['plan_changes'], released=released,
+               unplanned=cluster_released, unannounced=c['emergency'],
+               solver_seconds=c['solver_seconds'], wall_seconds=c['wall_seconds'],
+               # how the dates treat the alarms
+               share_advanced=c['share_advanced'], share_delayed=c['share_delayed'],
+               share_unchanged=c['share_unchanged'],
+               mean_shift=c['mean_shift'], max_shift=c['max_shift'],
+               mae_reference=c['mae_reference'],
+               # how honest the predictive layer is
+               **{k: c[k] for k in c if k.startswith('picp_')})
+    return row
+
+
+def read(path: Path) -> list[dict]:
+    with path.open() as fh:
+        return [{k: _num(v) for k, v in r.items()} for r in csv.DictReader(fh)]
+
+
+def _num(v):
+    if v in (None, '', 'None', 'nan'):
+        return None
+    try:
+        return float(v)
+    except ValueError:
+        return v
+
+
+def summarise(runs: list[dict]) -> dict:
+    """instance -> {measure: summary dict}."""
+    out: dict = {}
+    for v in VARIANT_ORDER:
+        sel = [r for r in runs if r['variant'] == v]
+        acc: dict = defaultdict(list)
+        for r in sel:
+            for k, val in r.items():
+                if isinstance(val, (int, float)):
+                    acc[k].append(float(val))
+        out[INSTANCE[v]] = {k: dict(mean=float(np.mean(x)),
+                                    lo=float(np.min(x)),
+                                    hi=float(np.max(x)),
+                                    sd=float(np.std(x)))
+                            for k, x in acc.items()}
+    return out
+
+
+COLUMNS = (
+    (r'$C^{\mathrm{tot}}$', 'total cost of the run', 'total_cost', 0),
+    (r'$n_b\,c^{\mathrm{set}}$', 'setups', 'setup_cost', 0),
+    (r'$\Phi^{\mathrm{pen}}$', 'shift penalty', 'shift_penalty', 0),
+    (r'$n^{\mathrm{srv}}$', 'refilling tasks served', 'tasks', 1),
+    (r'$n_b$', 'mobilisations', 'dispatches', 1),
+    (r'$n^{\mathrm{srv}}/n_b$', 'tasks per mobilisation', 'tasks_per_dispatch', 2),
+    (r'$A^{\mathrm{ref}}$', 'PMEC-days below the alarm', 'below_ref_days', 1),
+    (r'$A^{\mathrm{floor}}$', 'PMEC-days below the floor', 'below_min_days', 2),
+    (r'$N^{\mathrm{slv}}$', 'window problems solved', 'solves', 1),
+    (r'$N^{\mathrm{chg}}$', 'plan dates changed', 'plan_changes', 1),
+)
+
+
+def table(agg: dict, n_seeds: int) -> str:
+    head = [r'\begin{table}[tp]', r'\centering',
+            r'\caption{The proposed procedure on its own, mean over the %d seeds'
+            r' of every instance. $C^{\mathrm{tot}}$ is the total cost, made up'
+            r' of the setups $n_b\,c^{\mathrm{set}}$ and the shift penalty'
+            r' $\Phi^{\mathrm{pen}}$; $n^{\mathrm{srv}}$ is the number of'
+            r' refilling tasks served, $n_b$ the mobilisations that carried them'
+            r' and $n^{\mathrm{srv}}/n_b$ the number of tasks travelling'
+            r' together; $A^{\mathrm{ref}}$ and'
+            r' $A^{\mathrm{floor}}$ are the \ac{PMEC}-days below the refilling'
+            r' alarm and below the pressure floor; $N^{\mathrm{slv}}$ is the'
+            r' number of window problems solved and $N^{\mathrm{chg}}$ the'
+            r' number of plan dates changed after they had been announced.}'
+            % n_seeds,
+            r'\label{tab:ch6-method}', r'\small',
+            r'\begin{tabular}{@{}l rrrr@{}}', r'\toprule',
+            r' & \multicolumn{4}{c}{Instance} \\',
+            r'\cmidrule(lr){2-5}',
+            r'Measure & A & B & C & D \\', r'\midrule']
+    body = []
+    for sym, name, key, digits in COLUMNS:
+        cells = [f'{agg[i][key]["mean"]:.{digits}f}' for i in 'ABCD']
+        body.append(r'%s %s & %s \\' % (sym, name, r' & '.join(cells)))
+    tail = [r'\bottomrule', r'\end{tabular}', r'\end{table}']
+    return '\n'.join(head + body + tail) + '\n'
+
+
+def figure_method(agg: dict, costs: dict, out: Path) -> None:
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
+    ins = list('ABCD')
+    x = np.arange(len(ins))
+    fig, axes = plt.subplots(1, 3, figsize=(11.0, 2.9))
+
+    # (a) how the solutions are brought on
+    lo = [agg[i]['solves_interval']['mean'] for i in ins]
+    ma = [agg[i]['solves_margin']['mean'] for i in ins]
+    bo = [agg[i]['solves_both']['mean'] for i in ins]
+    axes[0].bar(x, lo, 0.62, color='0.72', label='interval condition only', zorder=3)
+    axes[0].bar(x, ma, 0.62, bottom=lo, color='0.22',
+                label='margin condition only', zorder=3)
+    axes[0].bar(x, bo, 0.62, bottom=np.array(lo) + np.array(ma), color='C0',
+                label='both conditions', zorder=3)
+    axes[0].set_ylabel('window problems solved $N^{\\mathrm{slv}}$', fontsize=8)
+    axes[0].legend(fontsize=6.8, frameon=False, loc='lower left',
+                   bbox_to_anchor=(0.0, 1.0, 1.0, 0.14), ncol=3)
+
+    # (b) consolidation: mobilisations, and how many tasks travel together
+    axb = axes[1]
+    axb.bar(x, [agg[i]['dispatches']['mean'] for i in ins], 0.62, color='0.72',
+            label='mobilisations $n_b$', zorder=3)
+    axb.set_ylabel('mobilisations $n_b$', fontsize=8)
+    axr = axb.twinx()
+    axr.plot(x, [agg[i]['tasks_per_dispatch']['mean'] for i in ins], 'o', ms=6,
+             color='C0', label='tasks per mobilisation $n^{\\mathrm{srv}}/n_b$')
+    axr.set_ylabel('tasks per mobilisation '
+                   r'$n^{\mathrm{srv}}/n_b$', fontsize=8, color='C0')
+    axr.tick_params(labelsize=8, colors='C0')
+    axr.set_ylim(0, max(agg[i]['tasks_per_dispatch']['mean'] for i in ins) * 1.35)
+    h1, l1 = axb.get_legend_handles_labels()
+    h2, l2 = axr.get_legend_handles_labels()
+    axb.legend(h1 + h2, l1 + l2, fontsize=6.8, frameon=False, loc='lower left',
+               bbox_to_anchor=(0.0, 1.0, 1.0, 0.14), ncol=2)
+
+    # (c) the spread over the seeds, not only their mean
+    axc = axes[2]
+    for k, i in enumerate(ins):
+        vals = sorted(costs[i])
+        axc.plot(np.full(len(vals), k), vals, 'o', ms=3.2, color='0.55', zorder=3)
+        axc.plot([k - 0.3, k + 0.3], [agg[i]['total_cost']['mean']] * 2, '-',
+                 color='C0', lw=1.8, zorder=4)
+    axc.set_yscale('log')
+    axc.set_ylabel(r'total cost $C^{\mathrm{tot}}$', fontsize=8)
+
+    for ax in (axes[0], axes[1], axes[2]):
+        ax.set_xticks(x)
+        ax.set_xticklabels(ins)
+        ax.tick_params(labelsize=8)
+        ax.grid(axis='y', color='0.88', lw=0.6, zorder=0)
+        for spine in ('top', 'right'):
+            ax.spines[spine].set_visible(False)
+    axes[1].spines['right'].set_visible(True)
+    fig.tight_layout()
+    fig.savefig(out, bbox_inches='tight')
+    plt.close(fig)
+
+
+def figure_predictive(agg: dict, out: Path, epsilon: float) -> None:
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, 2, figsize=(7.4, 2.7))
+    shades = {'A': '0.25', 'B': '0.45', 'C': '0.65', 'D': '0.85'}
+    for i in 'ABCD':
+        axes[0].plot(LEADS, [agg[i][f'picp_{epsilon}_lead{h}']['mean'] for h in LEADS],
+                     'o-', ms=4, lw=1.2, color=shades[i], label=f'instance {i}')
+    axes[0].axhline(epsilon, color='C0', lw=1.2,
+                    label=r'stated tolerance $\varepsilon$')
+    axes[0].set_xscale('log')
+    axes[0].set_xticks(LEADS)
+    axes[0].set_xticklabels(LEADS, fontsize=7)
+    axes[0].set_xlabel('lead time $h$, days', fontsize=8)
+    axes[0].set_ylabel(r'share of forecasts below $\lambda_i(h)$', fontsize=8)
+    axes[0].legend(fontsize=6.8, frameon=False)
+
+    axes[1].bar(list('ABCD'), [agg[i]['mae_reference']['mean'] for i in 'ABCD'],
+                0.55, color=[shades[i] for i in 'ABCD'], zorder=3)
+    axes[1].set_ylabel(r'mean $\left| \widehat{\tau}_n^0-\tau_n^{0,\mathrm{real}} \right|$'
+                       r' (days)', fontsize=8)
+    axes[1].set_xlabel('instance', fontsize=8)
+    for ax in axes:
+        ax.tick_params(labelsize=8)
+        ax.grid(axis='y', color='0.88', lw=0.6, zorder=0)
+        for spine in ('top', 'right'):
+            ax.spines[spine].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(out, bbox_inches='tight')
+    plt.close(fig)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--seeds', type=int, default=30)
+    ap.add_argument('--jobs', type=int, default=8)
+    ap.add_argument('--out', default='results_method')
+    ap.add_argument('--tables', default='../thesis-overleaf/Thesis/tables')
+    ap.add_argument('--figures', default='../thesis-overleaf/Thesis/figures')
+    args = ap.parse_args()
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / 'runs.csv'
+    jobs = [(v, s) for v in VARIANT_ORDER for s in range(args.seeds)]
+    if path.exists():
+        runs = read(path)
+        if len(runs) == len(jobs):
+            print(f'reusing {path} ({len(runs)} runs)')
+        else:
+            runs = []
+    else:
+        runs = []
+    if not runs:
+        with ProcessPoolExecutor(max_workers=args.jobs) as pool:
+            for k, row in enumerate(pool.map(run_one, jobs), 1):
+                runs.append(row)
+                if k % 20 == 0:
+                    print(f'  {k}/{len(jobs)}')
+        keys = list(runs[0])
+        with path.open('w') as fh:
+            w = csv.DictWriter(fh, fieldnames=keys)
+            w.writeheader()
+            w.writerows(runs)
+        print(f'wrote {path} ({len(runs)} runs)')
+
+    eps = VARIANTS['A_low_uniform'].epsilon
+    agg = summarise(runs)
+    costs = {i: sorted(r['total_cost'] for r in runs if INSTANCE[r['variant']] == i)
+             for i in 'ABCD'}
+
+    tables, figures = Path(args.tables), Path(args.figures)
+    tables.mkdir(parents=True, exist_ok=True)
+    figures.mkdir(parents=True, exist_ok=True)
+    n_seeds = len({int(r['seed']) for r in runs})
+    (tables / 'tab_ch6_method.tex').write_text(table(agg, n_seeds))
+    figure_method(agg, costs, figures / 'fig_ch6_method.pdf')
+    figure_predictive(agg, figures / 'fig_ch6_predictive.pdf', eps)
+
+    print()
+    print('values the text refers to:')
+    for i in 'ABCD':
+        a = agg[i]
+        print(f'  {i}: cost {a["total_cost"]["mean"]:.0f} '
+              f'[{a["total_cost"]["lo"]:.0f}, {a["total_cost"]["hi"]:.0f}] '
+              f'(setups {a["setup_cost"]["mean"]:.0f}, shift '
+              f'{a["shift_penalty"]["mean"]:.0f}, premium '
+              f'{a["emergency_cost"]["mean"]:.1f}); tasks '
+              f'{a["tasks"]["mean"]:.1f} on {a["dispatches"]["mean"]:.1f} '
+              f'mobilisations ({a["tasks_per_dispatch"]["mean"]:.1f} together), '
+              f'{a["tasks_alone"]["mean"]:.1f} travelled alone; days below alarm '
+              f'{a["below_ref_days"]["mean"]:.1f} (max seed '
+              f'{a["below_ref_days"]["hi"]:.0f}), below floor '
+              f'{a["below_min_days"]["mean"]:.2f}; solves '
+              f'{a["solves"]["mean"]:.1f} (interval '
+              f'{a["solves_interval"]["mean"]:.1f}, margin '
+              f'{a["solves_margin"]["mean"]:.1f}, both '
+              f'{a["solves_both"]["mean"]:.1f}), no-solve days '
+              f'{a["days_without_solve"]["mean"]:.1f}; dates changed '
+              f'{a["plan_changes"]["mean"]:.1f}, announcements released '
+              f'{a["released"]["mean"]:.1f}, unannounced work '
+              f'{a["unannounced"]["mean"]:.2f}; advanced '
+              f'{100 * a["share_advanced"]["mean"]:.0f}%, kept '
+              f'{100 * a["share_unchanged"]["mean"]:.0f}%, delayed '
+              f'{100 * a["share_delayed"]["mean"]:.0f}%; '
+              f'mean |hat tau - real| {a["mae_reference"]["mean"]:.2f} d; '
+              f'coverage at h=10 {a[f"picp_{eps}_lead10"]["mean"]:.3f}, '
+              f'h=1 {a[f"picp_{eps}_lead1"]["mean"]:.3f}; solver seconds '
+              f'{a["solver_seconds"]["mean"]:.1f}')
+
+
+if __name__ == '__main__':
+    main()

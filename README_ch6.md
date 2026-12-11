@@ -145,3 +145,20 @@ The two policies are `S1_reactive` (R, the reactive reference: no forecast, one
 task per mobilisation) and `S5_proposed` (P). The remaining arms of the study stay
 out of the chapter, and the module is deliberately small enough to read in one
 sitting.
+
+## The procedure on its own (what Chapter 6 reports now)
+
+`python -m online_grouping.method_study` runs `S5_proposed` over the four
+instances and thirty seeds at the operating point the chapter states
+(`m^risk = 2` days, `L^per = 5` days, which the module asks for explicitly rather
+than relying on the module defaults), and writes
+
+    results_method/runs.csv                 one row per run
+    Thesis/tables/tab_ch6_method.tex        the measures, one column per instance
+    Thesis/figures/fig_ch6_method.pdf       solves by condition, consolidation, spread over seeds
+    Thesis/figures/fig_ch6_predictive.pdf   coverage of the bound, error of the alarm date
+
+The run for `D_high_cluster`, seed 3 reproduces the worked example exactly (cost
+2805, 51 solves, 21 mobilisations), which is how the figure in §6.6.5 and the
+study in §6.7 are known to be the same procedure at the same parameters.  The
+policy comparison lives on in `matrix_report.py` and `trigger_interplay.py`.

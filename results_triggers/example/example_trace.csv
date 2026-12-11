@@ -1,4 +1,4 @@
-day,p_true,record,estimate,sd_post,sd,p_hat,alpha_hat,tau0,deadline,earliest,latest_in_window,assigned,slack_planned,slack_earliest,solved,reasons,shock,executed
+day,p_true,observation,estimate,sd_post,sd,p_hat,alpha_hat,tau0,deadline,earliest,latest_in_window,assigned,slack_planned,slack_earliest,solved,reasons,shock,executed
 0,3.5,3.5,3.5,0.008,0.008,3.5,0.003,,,,,,,,False,,False,False
 1,3.5,3.5,3.4985986424348585,0.007405162699015425,0.008544588931013591,3.497,0.003,,,,,,,,False,,False,False
 2,3.493736199320772,3.49,3.4926289843391363,0.007614720078488438,0.008780132997760074,3.4957957083424565,0.002802934092402007,,,,,,,,False,,False,False

@@ -17,7 +17,7 @@ at the operating point of the study.
 Outputs, in ``--out``:
 
 ``fig_ch6_example.pdf``   the two-panel figure included in the chapter
-``example_trace.csv``     the day-by-day record of the compartment shown
+``example_trace.csv``     the day-by-day observations of the compartment shown
 ``example_events.csv``    the solves, plan changes and execution of its task
 ``example_facts.json``    the numbers quoted in the text of the chapter
 """
@@ -63,9 +63,9 @@ class _Recorder(OnlineRunner):
         self.capture_day = capture_day
         self.capture_pmec = capture_pmec
         self.pred = None
-        # The filter as it stands once the record of the day has been taken in:
-        # that is the state the record of the day and the work of the day are
-        # about, and it is what the figure draws next to the record.
+        # The filter as it stands once the observation of the day has been taken in:
+        # that is the state the observation of the day and the work of the day are
+        # about, and it is what the figure draws next to the observation.
         self.posterior = {}
 
     def _update_filters(self, day: int, obs) -> None:
@@ -242,20 +242,20 @@ def series_of(run, pmec: str, posterior: dict | None) -> dict:
     """The three things the figure of Section 6.6.5 compares, day by day.
 
     ``truth`` is the pressure the simulator produced at the end of the day,
-    after the day's work; ``record`` is the number the monitoring channel
+    after the day's work; ``observation`` is the number the monitoring channel
     reported for that day -- noisy, quantised to the resolution of the field
     device, and ``None`` when the day was not reported at all; ``estimate`` is
-    the filtered pressure after that record has been taken in.
+    the filtered pressure after that observation has been taken in.
     """
     rows = [t for t in run.truth_log if t['pmec'] == pmec]
-    out = dict(day=[], truth=[], record=[], estimate=[], sd=[], cycle=[],
+    out = dict(day=[], truth=[], observation=[], estimate=[], sd=[], cycle=[],
                shock=[])
     for t in sorted(rows, key=lambda r: r['day']):
         d = t['day']
         post = (posterior or {}).get(d)
         out['day'].append(d)
         out['truth'].append(float(t['pressure']))
-        out['record'].append(None if t['observation'] is None
+        out['observation'].append(None if t['observation'] is None
                              else float(t['observation']))
         out['estimate'].append(None if post is None else post[0])
         out['sd'].append(None if post is None else post[1])
@@ -317,7 +317,7 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
     day = np.asarray([series['day'][i] for i in sel], dtype=float)
     truth = np.asarray([series['truth'][i] for i in sel], dtype=float)
     sel_series = {k: [series[k][i] for i in sel] for k in
-                  ('day', 'truth', 'record', 'estimate', 'sd', 'cycle')}
+                  ('day', 'truth', 'observation', 'estimate', 'sd', 'cycle')}
     est = np.asarray([np.nan if series['estimate'][i] is None
                       else series['estimate'][i] for i in sel], dtype=float)
     sdv = np.asarray([np.nan if series['sd'][i] is None else series['sd'][i]
@@ -328,9 +328,9 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
     _, truthc = continuous(day, sel_series, 'truth')
     _, sdc = continuous(day, sel_series, 'sd')
 
-    rec = [(series['day'][i], series['record'][i],
-            series['record'][i] - series['truth'][i]) for i in sel
-           if series['record'][i] is not None]
+    rec = [(series['day'][i], series['observation'][i],
+            series['observation'][i] - series['truth'][i]) for i in sel
+           if series['observation'][i] is not None]
     rec_d = np.asarray([r[0] for r in rec], dtype=float)
     rec_y = np.asarray([r[1] for r in rec], dtype=float)
     rec_r = np.asarray([r[2] for r in rec], dtype=float)
@@ -340,11 +340,11 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
         gridspec_kw=dict(height_ratios=[1.85, 0.55, 0.92], hspace=0.07))
     fig.subplots_adjust(left=0.115, right=0.985, top=0.99, bottom=0.10)
 
-    # ---- panel (a): the record, the pressure behind it, the estimate of it
+    # ---- panel (a): the observations, the pressure behind them, the estimate of it
     ax1.fill_between(x, estc - 2 * sdc, estc + 2 * sdc, color='C0', alpha=0.18,
                      lw=0, label=r'estimate and its $2\sigma_i$ interval')
     ax1.plot(rec_d, rec_y, ls='none', marker='.', ms=4.2, color='0.42',
-             label='record reported to the operator')
+             label='observation reported to the operator')
     ax1.plot(x, estc, color='C0', lw=1.2, label='filtered estimate')
     ax1.axhline(s.p_ref, color='0.4', lw=0.9, ls='--')
     ax1.axhline(s.p_min, color='crimson', lw=0.9, ls='-.')
@@ -390,10 +390,10 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
     # the shading of the window and the decision day were laid down
     handles, labels = ax1.get_legend_handles_labels()
 
-    # ---- panel (b): what the record and the estimate are from the pressure
+    # ---- panel (b): what an observation and the estimate are from the pressure
     ax2.vlines(rec_d, 0, rec_r, color='0.45', lw=0.8)
     ax2.plot(rec_d, rec_r, ls='none', marker='o', ms=2.8, color='0.35',
-             label='record $-$ pressure')
+             label='observation $-$ pressure')
     ax2.fill_between(x, estc - truthc - 2 * sdc, estc - truthc + 2 * sdc,
                      color='C0', alpha=0.18, lw=0)
     ax2.plot(x, estc - truthc, color='C0', lw=1.1,
@@ -530,14 +530,14 @@ def run_cluster(hist, cfg) -> list[dict]:
 def noise_of(hist, cfg, lo=None, hi=None) -> dict:
     """How far the reported number is from the pressure, over the life of the task.
 
-    The records are what the method sees; the text quotes these figures for the
+    The observations are what the method sees; the text quotes these figures for the
     compartment shown, so they are computed from the same log as the figure.
     """
     ser = hist.get('series') or {}
     days = ser.get('day') or []
     keep = [i for i, d in enumerate(days)
             if lo is None or lo <= d <= hi]
-    rows = [ser['record'][i] for i in keep]
+    rows = [ser['observation'][i] for i in keep]
     truth = [ser['truth'][i] for i in keep]
     dev = [abs(r - t) for r, t in zip(rows, truth) if r is not None]
     return dict(n_days=len(rows), n_missing=sum(1 for r in rows if r is None),
@@ -618,7 +618,7 @@ def facts(cfg, hist, pred, pmec, window) -> dict:
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
-    keys = ['day', 'p_true', 'record', 'estimate', 'sd_post', 'sd', 'p_hat',
+    keys = ['day', 'p_true', 'observation', 'estimate', 'sd_post', 'sd', 'p_hat',
             'alpha_hat',
             'tau0', 'deadline', 'earliest', 'latest_in_window', 'assigned',
             'slack_planned', 'slack_earliest', 'solved', 'reasons', 'shock',
@@ -685,7 +685,7 @@ def main() -> None:
     idx = {d: i for i, d in enumerate(series['day'])}
     for r in hist['rows']:
         i = idx.get(r['day'])
-        r['record'] = None if i is None else series['record'][i]
+        r['observation'] = None if i is None else series['observation'][i]
         r['estimate'] = None if i is None else series['estimate'][i]
         r['sd_post'] = None if i is None else series['sd'][i]
     write_csv(out / 'example_trace.csv', hist['rows'])

@@ -1,4 +1,9 @@
-"""The two-policy evaluation matrix of Chapter 6.
+"""The two-policy evaluation matrix: kept, and no longer quoted by the chapter.
+
+Chapter 6 reports the proposed procedure on its own (:mod:`online_grouping.method_study`).  The comparison against the reactive
+reference is still a result worth having, so the arms and this reduction of
+them stay in the repository; rerun ``--results results/main_op2`` to reproduce
+the table and figure that the chapter used to carry.
 
 The chapter compares the proposed procedure with the reference an operator runs
 today: a task is opened when the reported pressure reaches the alarm, and each
