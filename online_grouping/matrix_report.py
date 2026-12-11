@@ -108,8 +108,8 @@ def table(m: dict, n_seeds: int) -> str:
     head = [r'\begin{table}[tp]', r'\centering',
             r'\caption{Cost, consolidation and exposure, mean over the %d seeds'
             r' of every instance and policy. $C^{\mathrm{tot}}$ is the total'
-            r' cost of the campaign, $n$ the refilling tasks served, $n_b$ the'
-            r' mobilisations that carried them, and $n/n_b$ their ratio,'
+            r' cost of the run, $n^{\mathrm{srv}}$ the refilling tasks served,'
+            r' $n_b$ the mobilisations that carried them, and their ratio,'
             r' $\Phi^{\mathrm{pen}}$ the shift penalty evaluated against the'
             r' realized alarm dates, $A^{\mathrm{ref}}$ and $A^{\mathrm{floor}}$'
             r' the \ac{PMEC}-days below the refilling alarm and below the'
@@ -218,7 +218,7 @@ def main() -> None:
               f'{a["S5_proposed"]:.1f}, changed dates 0 -> {g["S5_proposed"]:.1f}, '
               f'floor days {m[(v, "S1_reactive", "below_min_days")]:.2f} and '
               f'{m[(v, "S5_proposed", "below_min_days")]:.2f}, '
-              f'solves per campaign {m[(v, "S5_proposed", "solver_calls")]:.1f}')
+              f'solves per run {m[(v, "S5_proposed", "solver_calls")]:.1f}')
 
 
 if __name__ == '__main__':
