@@ -74,9 +74,22 @@ CHANNELS = ('clean', 'noisy', 'missing20', 'shock', 'eps25')
 GRID_MARGIN = [0.0, 1.0, 2.0, 3.0, 5.0]
 GRID_INTERVAL = [3, 5, 7, 10, 14]
 
+# Operating point of the study, set from the command line.  It is applied to
+# every block, so that a comparison of trigger sets, a sensitivity sweep and a
+# robustness check all describe the same configuration of the method.
+_OP: dict = {}
+_TAG = ''
+
 
 def _policy(**kw) -> PolicyConfig:
-    return dc_replace(PolicyConfig(), **kw)
+    """Policy with the operating point of the study applied, then overridden."""
+    return dc_replace(dc_replace(PolicyConfig(), **_OP), **kw)
+
+
+def _dir(name: str) -> Path:
+    """Output directory of a block.  ``_TAG`` keeps a run at a non-default
+    operating point from overwriting the run at the configuration default."""
+    return OUT / f'{name}{_TAG}'
 
 
 def _write(out: Path, rows: list[dict], summary: list[dict],
@@ -136,7 +149,16 @@ def block_verify_report() -> dict:
 
 # ----------------------------------------------------------------------
 def block_verify(jobs: int) -> dict:
-    """Run everything with the pre-reduction triggers and compare row by row."""
+    """Run everything with the pre-reduction triggers and compare row by row.
+
+    The reference was frozen at the configuration default, so the check is only
+    meaningful there: a run at another operating point is expected to differ.
+    """
+    if _OP or _TAG:
+        raise SystemExit('verify compares against results_triggers/'
+                         'prechange_reference, which was produced at the '
+                         'configuration default; run it without --m-risk, '
+                         '--L-per or --tag.')
     rows = run_matrix(VARIANTS, range(1, 31), VERIFY_POLICIES, jobs,
                       policy_cfg=_policy(triggers=TRIGGERS_FULL))
     out = OUT / 'verify'
@@ -146,10 +168,11 @@ def block_verify(jobs: int) -> dict:
 
 # ----------------------------------------------------------------------
 def block_ablation(seeds: int, jobs: int) -> dict:
-    rows = run_matrix(VARIANTS, range(1, seeds + 1), ABLATION_POLICIES, jobs)
+    rows = run_matrix(VARIANTS, range(1, seeds + 1), ABLATION_POLICIES, jobs,
+                      policy_cfg=_policy())
     summary = summarise(rows)
     _add_pairwise(rows, summary, versus=LEGACY)
-    out = OUT / 'ablation'
+    out = _dir('ablation')
     _write(out, rows, summary, VARIANTS['A_low_uniform'])
     print(f'[ablation] {len(rows)} runs -> {out}', flush=True)
     return dict(runs=len(rows), out=str(out))
@@ -192,7 +215,7 @@ def block_grid(seeds: int, jobs: int, variants=('D_high_cluster',
                     row['replan_max_interval'] = L
                 rows += r
                 print(f'[grid] {tag}: {len(r)} runs', flush=True)
-    out = OUT / 'grid'
+    out = _dir('grid')
     out.mkdir(parents=True, exist_ok=True)
     _dump(out / 'rows.csv', rows)
     agg = _aggregate_grid(rows)
@@ -259,7 +282,7 @@ def block_robustness(seeds: int, jobs: int) -> dict:
             row['channel'] = name
         rows += r
         print(f'[robustness] {name}: {len(r)} runs', flush=True)
-    out = OUT / 'robustness'
+    out = _dir('robustness')
     out.mkdir(parents=True, exist_ok=True)
     _dump(out / 'rows.csv', rows)
     agg = []
@@ -295,7 +318,7 @@ def block_trace(seeds: int, jobs: int, variants=('A_low_uniform', 'D_high_cluste
         for seed in range(1, seeds + 1):
             arms = {}
             for pol in (LEGACY, REDUCED):
-                cfg = Config(scenario=sc, seed=seed)
+                cfg = Config(scenario=sc, policy=_policy(), seed=seed)
                 strategy = next(s for s in by_name([pol]))
                 run = OnlineRunner(cfg, World(cfg), strategy).run()
                 # decision_log only records the days on which nothing happened;
@@ -318,7 +341,7 @@ def block_trace(seeds: int, jobs: int, variants=('A_low_uniform', 'D_high_cluste
                                  full_reasons=sl_full.get(day, ''),
                                  reduced_solved=day in sl_red,
                                  reduced_reasons=sl_red.get(day, '')))
-    out = OUT / 'trace'
+    out = _dir('trace')
     out.mkdir(parents=True, exist_ok=True)
     _dump(out / 'decision_days.csv', rows)
     _dump(out / 'risk_margin_events.csv', events)
@@ -355,7 +378,20 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument('--seeds', type=int, default=30)
     ap.add_argument('--grid-seeds', type=int, default=20)
     ap.add_argument('--jobs', type=int, default=16)
+    ap.add_argument('--m-risk', type=float, default=None,
+                    help='m^risk in days for every block (default: config value)')
+    ap.add_argument('--L-per', type=int, default=None,
+                    help='L^per in days for every block (default: config value)')
+    ap.add_argument('--tag', default='',
+                    help='suffix for the output directories, e.g. _op')
     args = ap.parse_args(argv)
+    if args.m_risk is not None or args.L_per is not None:
+        global _OP, _TAG
+        if args.m_risk is not None:
+            _OP['risk_margin_days'] = args.m_risk
+        if args.L_per is not None:
+            _OP['replan_max_interval'] = args.L_per
+        _TAG = args.tag
     if args.block == 'verify-report':
         print(json.dumps(block_verify_report(), indent=1))
         return
@@ -371,7 +407,7 @@ def main(argv: list[str] | None = None) -> None:
         report['robustness'] = block_robustness(args.grid_seeds, args.jobs)
     if args.block in ('all', 'trace'):
         report['trace'] = block_trace(min(args.grid_seeds, 3), args.jobs)
-    (OUT / 'summary.json').write_text(json.dumps(report, indent=1))
+    (OUT / f'summary{args.tag}.json').write_text(json.dumps(report, indent=1))
     print(json.dumps(report, indent=1), flush=True)
 
 

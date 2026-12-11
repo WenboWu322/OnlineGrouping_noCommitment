@@ -1,0 +1,35 @@
+\begin{table}[htbp]
+\centering
+\caption{Effect of the trigger set. Median over 30 paired seeds per entry. The arms differ only in the conditions of Section~\ref{subsec:unc-triggers} they act on, and run at the operating point of the study ($m^{\mathrm{risk}}=2$ days, $L^{\mathrm{per}}=5$ days). $N^{\mathrm{slv}}$ is the number of solver calls, $N^{\mathrm{chg}}$ the number of changed plan dates, $A^{\mathrm{ref}}$ the \ac{PMEC}-days below the refilling alarm and $C^{\mathrm{tot}}$ the total cost; $p$ is the Wilcoxon signed-rank test of the paired cost difference against the first row.}
+\label{tab:unc-triggers}
+\footnotesize
+\begin{tabular}{@{}l l rrrr r@{}}
+\toprule
+Instance & Trigger set & $N^{\mathrm{slv}}$ & $N^{\mathrm{chg}}$ & $A^{\mathrm{ref}}$ & $C^{\mathrm{tot}}$ & $p$ \\
+\midrule
+\multicolumn{7}{@{}l@{}}{\textbf{A: low density, uniform}} \\
+A & all conditions (1--5) & 76 & 74 & 25.5 & 2255 & -- \\
+A & conditions 4 and 6 (proposed) & 42 & 29 & 22.0 & 2345 & 0.136 \\
+A & condition 6 only & 33 & 12 & 27.0 & 2352 & 0.019 \\
+A & condition 4 only & 4 & 0 & 1012.0 & 10675 & $<10^{-3}$ \\
+\midrule
+\multicolumn{7}{@{}l@{}}{\textbf{B: low density, clustered}} \\
+B & all conditions (1--5) & 68 & 89 & 23.0 & 1662 & -- \\
+B & conditions 4 and 6 (proposed) & 31 & 28 & 18.5 & 1685 & 0.596 \\
+B & condition 6 only & 24 & 9 & 20.5 & 1642 & 0.719 \\
+B & condition 4 only & 3 & 0 & 1043.5 & 11008 & $<10^{-3}$ \\
+\midrule
+\multicolumn{7}{@{}l@{}}{\textbf{C: high density, uniform}} \\
+C & all conditions (1--5) & 132 & 283 & 69.5 & 3652 & -- \\
+C & conditions 4 and 6 (proposed) & 56 & 81 & 55.5 & 3745 & 0.053 \\
+C & condition 6 only & 36 & 22 & 74.0 & 3775 & 0.001 \\
+C & condition 4 only & 10 & 7 & 810.5 & 9750 & $<10^{-3}$ \\
+\midrule
+\multicolumn{7}{@{}l@{}}{\textbf{D: high density, clustered}} \\
+D & all conditions (1--5) & 115 & 233 & 51.5 & 2940 & -- \\
+D & conditions 4 and 6 (proposed) & 49 & 54 & 44.0 & 3052 & 0.077 \\
+D & condition 6 only & 33 & 18 & 51.5 & 3060 & 0.017 \\
+D & condition 4 only & 9 & 4 & 818.0 & 9562 & $<10^{-3}$ \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,72 @@
+40 runs on 1 variants x 20 seeds x 2 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 20s
+[robustness] clean: 40 runs
+40 runs on 1 variants x 20 seeds x 2 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 35s
+[robustness] noisy: 40 runs
+40 runs on 1 variants x 20 seeds x 2 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 38s
+[robustness] missing20: 40 runs
+40 runs on 1 variants x 20 seeds x 2 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 58s
+[robustness] shock: 40 runs
+40 runs on 1 variants x 20 seeds x 2 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+finished in 29s
+[robustness] eps25: 40 runs
+[robustness] 200 runs -> /home/ubadmin/projects/hd-thesis-opt/og/results_triggers/robustness_op
+{
+ "robustness": {
+  "runs": 200,
+  "out": "/home/ubadmin/projects/hd-thesis-opt/og/results_triggers/robustness_op"
+ }
+}

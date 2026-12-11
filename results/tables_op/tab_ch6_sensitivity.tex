@@ -1,0 +1,41 @@
+\begin{table}[htbp]
+\centering
+\caption{Effect of the sensitivity axes on total cost and on alarm
+exposure, as the median difference to the corresponding entry of
+Table~\ref{tab:ch6-results} (20 seeds). S3 is the deterministic
+Chapter~\ref{chap:grouping} method operated online, S5 the proposed
+scheme. A positive entry means higher cost or higher exposure.}
+\label{tab:ch6-sensitivity}
+\setlength{\tabcolsep}{4pt}
+\footnotesize
+\begin{tabular}{@{}l l rr rr@{}}
+\toprule
+Axis & Variant & \multicolumn{2}{c}{$\Delta C^{\mathrm{tot}}$}
+     & \multicolumn{2}{c}{$\Delta A^{\mathrm{ref}}$} \\
+\cmidrule(r){3-4}\cmidrule(r){5-6}
+& & S3 & S5 & S3 & S5 \\
+\midrule
+
+$\sigma_y=0.020$ ($3\times$ nominal) & A & +202 & +285 & +14.0 & +16.0 \\
+$\sigma_y=0.020$ ($3\times$ nominal) & C & +305 & +202 & +11.0 & +36.0 \\
+clean records & A & -290 & -178 & -1.0 & -1.0 \\
+$20\%$ records missing & A & +310 & +255 & -3.5 & -1.0 \\
+$\varepsilon=0.01$ & A & +18 & -90 & +1.5 & +5.5 \\
+$\varepsilon=0.10$ & A & +18 & -90 & +1.5 & +4.5 \\
+$\varepsilon=0.25$ & A & +18 & -90 & +1.5 & +5.5 \\
+sudden leaks ($5\times10^{-3}$ per day) & C & +380 & +362 & +13.5 & +33.5 \\
+sudden leaks ($5\times10^{-3}$ per day) & D & +608 & +470 & +21.0 & +33.0 \\
+$\Delta^{\mathrm{delay}}=3$ days & D & +130 & +100 & -9.0 & -12.5 \\
+$\Delta^{\mathrm{delay}}=10$ days & D & +0 & -92 & +9.5 & +17.0 \\
+$\Delta^{\mathrm{delay}}=20$ days & D & +0 & -92 & +9.5 & +17.0 \\
+$\Delta^{\mathrm{adv}}=6$ days & D & -235 & -342 & +0.5 & -7.5 \\
+$L^{\mathrm{win}}=20$ days & D & -60 & -75 & +2.0 & +8.5 \\
+$K^{\mathrm{clus}}=3$ tasks per visit & D & +1428 & +1302 & -16.5 & -18.5 \\
+$K^{\mathrm{clus}}=5$ tasks per visit & D & +402 & +345 & -3.5 & -8.5 \\
+cluster scatter, sd 8 d & D & +112 & +42 & +2.5 & +14.5 \\
+cluster scatter, sd 15 d & D & +85 & +35 & -2.0 & +10.0 \\
+$\eta^{+}=20$ per day of delay & D & +380 & +372 & -23.5 & -21.0 \\
+commitments removed ($L^{\mathrm{lock}}=0$, $\eta^{\mathrm{stab}}=0$) & D & +22 & -28 & +1.0 & +3.5 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -177,5 +177,247 @@ def main(argv: list[str] | None = None) -> None:
     print(f"\nwrote {OUT}/key_numbers.json")
 
 
+# ----------------------------------------------------------------------
+# LaTeX output for the thesis
+# ----------------------------------------------------------------------
+# Arms of the trigger-set comparison, in the order they are printed, with the
+# wording used in the chapter.  The conditions are the ones of Section 6.4.2.
+TRIGGER_ARMS = (
+    ('S5_full', 'all conditions (1--5)'),
+    ('S5_proposed', 'conditions 4 and 6 (proposed)'),
+    ('S5_periodic_only', 'condition 6 only'),
+    ('S5_margin_only', 'condition 4 only'),
+)
+CHANNEL_LABEL = {
+    'clean': 'clean records',
+    'noisy': '$\\sigma_y=0.020$ bar',
+    'missing20': '$\\rho^{\\mathrm{miss}}=0.20$',
+    'shock': 'rate shocks, 0.005 day$^{-1}$',
+    'eps25': '$\\varepsilon=0.25$',
+}
+VARIANT_LABEL = {
+    'A_low_uniform': 'A: low density, uniform',
+    'B_low_cluster': 'B: low density, clustered',
+    'C_high_uniform': 'C: high density, uniform',
+    'D_high_cluster': 'D: high density, clustered',
+}
+
+
+def _medians(rows: list[dict]) -> dict[tuple[str, str], dict[str, float]]:
+    """Median of each measure per (group, policy), matching the main table.
+
+    The group is the channel when the block swept the data channels and the
+    instance otherwise; robustness rows carry both, and the channel is the
+    axis the table is printed on.
+    """
+    by: dict[tuple[str, str], list[dict]] = {}
+    for r in rows:
+        group = r.get('channel') or r.get('variant')
+        by.setdefault((group, r['policy']), []).append(r)
+    out = {}
+    for key, grp in by.items():
+        med = {}
+        for m in METRICS:
+            vals = [_f(r.get(m)) for r in grp]
+            vals = [v for v in vals if v is not None]
+            med[m] = float(np.median(vals)) if vals else None
+        out[key] = med
+    return out
+
+
+def _fmt_p(pv: float | None) -> str:
+    if pv is None or not np.isfinite(pv):
+        return '--'
+    return f'{pv:.3f}' if pv >= 1e-3 else r'$<10^{-3}$'
+
+
+# ----------------------------------------------------------------------
+# LaTeX output for the thesis
+# ----------------------------------------------------------------------
+#: a LaTeX row end inside a Python string literal
+BS = chr(92) + chr(92)
+
+TAB_OPEN = r'\begin{table}[htbp]' + chr(10) + r'\centering'
+
+CAPTION_TRIGGER = (
+    r'\caption{Effect of the trigger set. Median over {seeds} paired seeds'
+    r' per entry. The arms differ only in the conditions of'
+    r' Section~\ref{subsec:unc-triggers} they act on, and run at the'
+    r' operating point of the study ($m^{\mathrm{risk}}=2$ days,'
+    r' $L^{\mathrm{per}}=5$ days). $N^{\mathrm{slv}}$ is the number of solver'
+    r' calls, $N^{\mathrm{chg}}$ the number of changed plan dates,'
+    r' $A^{\mathrm{ref}}$ the \ac{PMEC}-days below the refilling alarm and'
+    r' $C^{\mathrm{tot}}$ the total cost; $p$ is the Wilcoxon signed-rank test'
+    r' of the paired cost difference against the first row.}')
+
+CAPTION_CHANNEL = (
+    r'\caption{Sensitivity to the quality of the monitoring records. Median'
+    r' over {seeds} paired seeds on instance~D. Each channel changes one'
+    r' property of the records and leaves the two trigger sets otherwise'
+    r' identical; the columns repeat the measures of Table~\ref{tab:unc-triggers}'
+    r' for the full trigger set (full) and for the two conditions of the'
+    r' proposed method (4+6).}')
+
+
+def latex_trigger_table(tag: str, seeds: int) -> str:
+    """Trigger-set comparison, printed as Table~tab:unc-triggers."""
+    rows = _rows(OUT / f'ablation{tag}' / 'rows.csv')
+    summ = {(r['variant'], r['policy']): r
+            for r in _rows(OUT / f'ablation{tag}' / 'summary.csv')}
+    med = _medians(rows)
+    tex = [TAB_OPEN, CAPTION_TRIGGER.replace('{seeds}', str(seeds)),
+           r'\label{tab:unc-triggers}',
+           r'\footnotesize',
+           r'\begin{tabular}{@{}l l rrrr r@{}}',
+           r'\toprule',
+           r'Instance & Trigger set & $N^{\mathrm{slv}}$ & $N^{\mathrm{chg}}$'
+           r' & $A^{\mathrm{ref}}$ & $C^{\mathrm{tot}}$ & $p$ ' + BS,
+           r'\midrule']
+    last = list(VARIANT_LABEL)[-1]
+    for v, vlab in VARIANT_LABEL.items():
+        tex.append(r'\multicolumn{7}{@{}l@{}}{\textbf{' + vlab + r'}} ' + BS)
+        for arm, lab in TRIGGER_ARMS:
+            m = med.get((v, arm))
+            if not m:
+                continue
+            pv = _f(summ.get((v, arm), {}).get('total_cost_p_vs_S5_full'))
+            p = '--' if arm == 'S5_full' else _fmt_p(pv)
+            cells = (f'{v[0]} & {lab} & {m["solver_calls"]:.0f} & '
+                     f'{m["plan_changes"]:.0f} & {m["below_ref_days"]:.1f} & '
+                     f'{m["total_cost"]:.0f} & {p} ')
+            tex.append(cells + BS)
+        if v != last:
+            tex.append(r'\midrule')
+    tex += [r'\bottomrule', r'\end{tabular}', r'\end{table}']
+    return '\n'.join(tex) + '\n'
+
+
+def latex_channel_table(tag: str, seeds: int) -> str:
+    """Data-quality comparison, printed as Table~tab:unc-channels."""
+    rows = _rows(OUT / f'robustness{tag}' / 'rows.csv')
+    med = _medians(rows)
+    tex = [TAB_OPEN, CAPTION_CHANNEL.replace('{seeds}', str(seeds)),
+           r'\label{tab:unc-channels}',
+           r'\footnotesize',
+           r'\setlength{\tabcolsep}{3pt}',
+           r'\begin{tabular}{@{}l rr rr rr rrr@{}}',
+           r'\toprule',
+           r'Channel & \multicolumn{2}{c}{$N^{\mathrm{slv}}$} &'
+           r' \multicolumn{2}{c}{$N^{\mathrm{chg}}$} &'
+           r' \multicolumn{2}{c}{$A^{\mathrm{ref}}$} &'
+           r' \multicolumn{3}{c}{$C^{\mathrm{tot}}$} ' + BS,
+           r' & full & 4+6 & full & 4+6 & full & 4+6 & full & 4+6 & $\Delta$ '
+           + BS,
+           r'\cmidrule(r){2-3} \cmidrule(r){4-5} \cmidrule(r){6-7}'
+           r' \cmidrule{8-10}',
+           r'\midrule']
+    for ch, lab in CHANNEL_LABEL.items():
+        f, p = med.get((ch, 'S5_full')), med.get((ch, 'S5_proposed'))
+        if not f or not p:
+            continue
+        d = 100 * (p['total_cost'] - f['total_cost']) / f['total_cost']
+        cells = (f'{lab} & {f["solver_calls"]:.0f} & {p["solver_calls"]:.0f} & '
+                 f'{f["plan_changes"]:.0f} & {p["plan_changes"]:.0f} & '
+                 f'{f["below_ref_days"]:.1f} & {p["below_ref_days"]:.1f} & '
+                 f'{f["total_cost"]:.0f} & {p["total_cost"]:.0f} & '
+                 f'{d:+.1f}' + chr(92) + '% ')
+        tex.append(cells + BS)
+    tex += [r'\bottomrule', r'\end{tabular}', r'\end{table}']
+    return '\n'.join(tex) + '\n'
+
+
+def trigger_figure() -> 'Path | None':
+    """Cost and alarm exposure against the two remaining parameters."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
+    rows = _rows(OUT / 'grid' / 'rows.csv')
+    if not rows:
+        return None
+    grouped: dict[tuple, list[dict]] = {}
+    for r in rows:
+        # the grid repeats the instance name with the parameter combination
+        # appended; the parameters themselves are columns
+        base = (r['variant'] or '').split('__')[0]
+        grouped.setdefault((base, r['risk_margin_days'],
+                            r['replan_max_interval']), []).append(r)
+    med = {k: {m: float(np.median([_f(r[m]) for r in grp if _f(r[m]) is not None]))
+               for m in ('total_cost', 'below_ref_days')}
+           for k, grp in grouped.items()}
+    # the CSV writes the parameters as text ('0.0', '3'); key on those exact
+    # strings, ordered by their numeric value, so a reformatting of the column
+    # cannot silently empty the plot
+    by_variant: dict[str, dict[float, dict[int, dict]]] = {}
+    for (v, mtxt, Ltxt), e in med.items():
+        by_variant.setdefault(v, {}).setdefault(float(mtxt), {})[int(Ltxt)] = e
+    variants = [v for v in VARIANT_LABEL if v in by_variant]
+    margins = sorted({m for v in by_variant.values() for m in v})
+    intervals = sorted({L for v in by_variant.values()
+                        for cell in v.values() for L in cell})
+    markers = ['o', 's', 'D', 'v', '^']
+
+    fig, axes = plt.subplots(2, len(variants), sharex='col',
+                             figsize=(4.7 * len(variants), 6.0))
+    if len(variants) == 1:
+        axes = axes.reshape(2, 1)
+    for j, v in enumerate(variants):
+        for i, (metric, ylab) in enumerate((
+                ('total_cost', r'$C^{\mathrm{tot}}$'),
+                ('below_ref_days', r'$A^{\mathrm{ref}}$'))):
+            ax = axes[i][j]
+            for k, m in enumerate(margins):
+                xs, ys = [], []
+                for ln in intervals:
+                    e = by_variant.get(v, {}).get(m, {}).get(ln)
+                    if e and e[metric] is not None:
+                        xs.append(ln)
+                        ys.append(e[metric])
+                if not xs:
+                    raise ValueError(f'no grid point for variant {v}, '
+                                     f'm^risk {m}, L^per {ln}')
+                ax.plot(xs, ys, marker=markers[k % len(markers)], markersize=4,
+                        linewidth=1.2, label=f'$m^{{\\mathrm{{risk}}}}={m:g}$')
+            if i == 0:
+                ax.set_title(VARIANT_LABEL[v], fontsize=9)
+            if j == 0:
+                ax.set_ylabel(ylab, fontsize=9)
+            ax.tick_params(labelsize=8)
+            ax.grid(alpha=0.3, linewidth=0.5)
+            if i == 1:
+                ax.set_xlabel(r'$L^{\mathrm{per}}$ (days)', fontsize=9)
+            if i == 0 and j == 0:
+                ax.legend(fontsize=7, framealpha=0.9)
+    fig.tight_layout()
+    out = OUT / 'figures'
+    out.mkdir(exist_ok=True)
+    path = out / 'fig_ch6_triggers.pdf'
+    fig.savefig(path, bbox_inches='tight')
+    plt.close(fig)
+    return path
+
+
+def latex_main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description='LaTeX for the trigger study')
+    ap.add_argument('--tag', default='_op', help='block-output suffix to read')
+    ap.add_argument('--seeds', type=int, default=30)
+    ap.add_argument('--channel-seeds', type=int, default=20)
+    args = ap.parse_args(argv)
+    tex = OUT / 'latex'
+    tex.mkdir(exist_ok=True)
+    (tex / 'tab_ch6_triggers.tex').write_text(latex_trigger_table(args.tag, args.seeds))
+    (tex / 'tab_ch6_channels.tex').write_text(
+        latex_channel_table(args.tag, args.channel_seeds))
+    fig = trigger_figure()
+    print(f'wrote {tex}/tab_ch6_triggers.tex, tab_ch6_channels.tex'
+          + (f', {fig}' if fig else ''))
+
+
 if __name__ == '__main__':
-    main()
+    import sys
+    if '--latex' in sys.argv:
+        sys.argv.remove('--latex')
+        latex_main()
+    else:
+        main()
+

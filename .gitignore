@@ -17,3 +17,9 @@ results_repro/
 # regenerable from fixed seeds and are the bulk of the tree; the summaries, the
 # grid/channel aggregates, the trace and key_numbers.json are what gets committed.
 results_triggers/*/rows.csv
+
+# intermediate main comparison at the configuration default, kept locally;
+# the thesis table comes from results/main_op, at the operating point of the study
+results/main_reduced/
+results/tables_reduced/
+results/main_reduced_run.log

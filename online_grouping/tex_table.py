@@ -76,7 +76,7 @@ def main_table(rows, variant: str) -> str:
 \centering
 \caption{Online grouping under data uncertainty -- variant %(label)s
 (median over 30 seeds; $C^{\mathrm{tot}}$ total cost, $n_b$ interventions in the field,
-$n$ refilling tasks, $\Phi^{\mathrm{pen}}$ shift penalty, $A^{\mathrm{alarm}}$ asset-days below
+$n$ refilling tasks, $\Phi^{\mathrm{pen}}$ shift penalty, $A^{\mathrm{ref}}$ asset-days below
 the refilling alarm, $A^{\mathrm{floor}}$ asset-days below the pressure floor,
 $N^{\mathrm{chg}}$ plan changes, $n/n_b$ tasks per intervention,
 $\Delta C$ cost gap to the online clairvoyant reference O1).}
@@ -85,7 +85,7 @@ $\Delta C$ cost gap to the online clairvoyant reference O1).}
 \begin{tabular}{@{}l rrrrrrrrr@{}}
 \toprule
 Policy & $C^{\mathrm{tot}}$ & $n_b$ & $n$ & $n/n_b$ & $\Phi^{\mathrm{pen}}$
-       & $A^{\mathrm{alarm}}$ & $A^{\mathrm{floor}}$ & $N^{\mathrm{chg}}$ & $\Delta C$ \\
+       & $A^{\mathrm{ref}}$ & $A^{\mathrm{floor}}$ & $N^{\mathrm{chg}}$ & $\Delta C$ \\
 \midrule
 """) % dict(label=VARIANT_LABEL[variant], tag=variant.split('_')[0])
     lines = [head]
@@ -140,7 +140,7 @@ Tolerance & 1 & 5 & 10 & 20 & 40 \\
 def paired_table(rows, variant: str, baseline: str = 'S3_event_ch5win') -> str:
     """Paired per-seed differences against the Chapter 5 online baseline."""
     keys = (('total_cost', r'$C^{\mathrm{tot}}$'), ('dispatches', r'$n_b$'),
-            ('below_ref_days', r'$A^{\mathrm{alarm}}$'))
+            ('below_ref_days', r'$A^{\mathrm{ref}}$'))
     head = (r"""\begin{table}[htbp]
 \centering
 \caption{Paired comparison against %(base)s (mean per-seed difference and
@@ -154,7 +154,7 @@ Wilcoxon signed-rank $p$-value over 30 seeds, variant %(label)s).}
 Policy & $\Delta$ & $p$ & $\Delta$ & $p$ & $\Delta$ & $p$ \\
 \midrule
 """) % dict(base=baseline, label=VARIANT_LABEL[variant], tag=variant.split('_')[0],
-            c1=r'$C^{\mathrm{tot}}$', c2=r'$n_b$', c3=r'$A^{\mathrm{alarm}}$')
+            c1=r'$C^{\mathrm{tot}}$', c2=r'$n_b$', c3=r'$A^{\mathrm{ref}}$')
     lines = [head]
     for p in POLICY_ORDER:
         if p == baseline:
@@ -186,7 +186,7 @@ Table~\ref{tab:ch6-results-%(tag)s}).}
 \begin{tabular}{@{}l rr rr rr rr@{}}
 \toprule
 & \multicolumn{2}{c}{$C^{\mathrm{tot}}$} & \multicolumn{2}{c}{$n_b$}
-  & \multicolumn{2}{c}{$A^{\mathrm{alarm}}$} & \multicolumn{2}{c}{$N^{\mathrm{chg}}$} \\
+  & \multicolumn{2}{c}{$A^{\mathrm{ref}}$} & \multicolumn{2}{c}{$N^{\mathrm{chg}}$} \\
 \cmidrule(r){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(r){8-9}
 Policy & base & pert. & base & pert. & base & pert. & base & pert. \\
 \midrule
@@ -242,7 +242,7 @@ MAIN_COLS = (('$C^{\\mathrm{tot}}$', 'total_cost_mean', 0),
              ('$n$', 'interventions_mean', 1),
              ('$n/n_b$', 'tasks_per_dispatch_mean', 2),
              ('$\\Phi^{\\mathrm{pen}}$', 'shift_penalty_mean', 0),
-             ('$A^{\\mathrm{alarm}}$', 'below_ref_days_mean', 1),
+             ('$A^{\\mathrm{ref}}$', 'below_ref_days_mean', 1),
              ('$A^{\\mathrm{floor}}$', 'below_min_days_mean', 1),
              ('$N^{\\mathrm{chg}}$', 'plan_changes_mean', 0),
              ('$\\Delta C$', 'regret_vs_oracle_mean', 0))
@@ -255,7 +255,7 @@ def main_combined(rows, seeds: int) -> str:
 per policy and variant. $C^{\mathrm{tot}}$ is the total cost, $n_b$ the
 interventions in the field, $n$ the refilling tasks served, $n/n_b$ the
 consolidation ratio, $\Phi^{\mathrm{pen}}$ the shift penalty evaluated
-against the realised alarm dates, $A^{\mathrm{alarm}}$ and
+against the realised alarm dates, $A^{\mathrm{ref}}$ and
 $A^{\mathrm{floor}}$ the \ac{PMEC}-days below the refilling alarm and
 below the pressure floor, $N^{\mathrm{chg}}$ the number of changed plan
 dates, and $\Delta C$ the cost gap to the online clairvoyant reference O1.}
@@ -288,7 +288,7 @@ Policy & %(head)s \\
 
 
 PAIRED_KEYS = (('total_cost', 0, r'$C^{\mathrm{tot}}$'),
-               ('below_ref_days', 1, r'$A^{\mathrm{alarm}}$'),
+               ('below_ref_days', 1, r'$A^{\mathrm{ref}}$'),
                ('plan_changes', 0, r'$N^{\mathrm{chg}}$'))
 
 
@@ -320,13 +320,13 @@ def paired_combined(rows, seeds: int, baseline: str = 'S3_event_ch5win') -> str:
 \centering
 \caption{Paired per-seed differences against the baseline %(base)s and Wilcoxon
 signed-rank $p$-value over %(seeds)d seeds. A positive $\Delta$ is worse
-for costs and for plan changes, and better for $A^{\mathrm{alarm}}$,
+for costs and for plan changes, and better for $A^{\mathrm{ref}}$,
 which counts exposure below the alarm.}
 \label{tab:ch6-paired}
 \footnotesize
 \begin{tabular}{@{}l %(cols)s@{}}
 \toprule
-& \multicolumn{2}{c}{$C^{\mathrm{tot}}$} & \multicolumn{2}{c}{$A^{\mathrm{alarm}}$}
+& \multicolumn{2}{c}{$C^{\mathrm{tot}}$} & \multicolumn{2}{c}{$A^{\mathrm{ref}}$}
   & \multicolumn{2}{c}{$N^{\mathrm{chg}}$} \\
 \cmidrule(r){2-3}\cmidrule(lr){4-5}\cmidrule(r){6-7}
 Policy & $\Delta$ & $p$ & $\Delta$ & $p$ & $\Delta$ & $p$ \\
@@ -531,7 +531,7 @@ scheme. A positive entry means higher cost or higher exposure.}
 \begin{tabular}{@{}l l rr rr@{}}
 \toprule
 Axis & Variant & \multicolumn{2}{c}{$\Delta C^{\mathrm{tot}}$}
-     & \multicolumn{2}{c}{$\Delta A^{\mathrm{alarm}}$} \\
+     & \multicolumn{2}{c}{$\Delta A^{\mathrm{ref}}$} \\
 \cmidrule(r){3-4}\cmidrule(r){5-6}
 & & S3 & S5 & S3 & S5 \\
 \midrule

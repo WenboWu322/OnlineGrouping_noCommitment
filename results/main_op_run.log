@@ -1,0 +1,49 @@
+1440 runs on 4 variants x 30 seeds x 12 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+  50/1440 (26s)
+  100/1440 (44s)
+  150/1440 (65s)
+  200/1440 (77s)
+  250/1440 (88s)
+  300/1440 (105s)
+  350/1440 (126s)
+  400/1440 (145s)
+  450/1440 (155s)
+  500/1440 (169s)
+  550/1440 (190s)
+  600/1440 (210s)
+  650/1440 (230s)
+  700/1440 (247s)
+  750/1440 (287s)
+  800/1440 (331s)
+  850/1440 (377s)
+  900/1440 (394s)
+  950/1440 (439s)
+  1000/1440 (489s)
+  1050/1440 (524s)
+  1100/1440 (540s)
+  1150/1440 (583s)
+  1200/1440 (617s)
+  1250/1440 (655s)
+  1300/1440 (687s)
+  1350/1440 (711s)
+  1400/1440 (748s)
+finished in 755s
+/home/ubadmin/miniconda3/lib/python3.14/site-packages/scipy/stats/_wilcoxon.py:192: RuntimeWarning: invalid value encountered in scalar divide
+  z = (r_plus - mn) / se
+wrote results/main_op/rows.csv (1440 runs) and summary.csv (48 cells)

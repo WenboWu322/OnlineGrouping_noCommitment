@@ -112,8 +112,55 @@ untouched because their studies call `grouping.solve_window` in `ch5.py` and
 never reach the online controller. Every `rows.csv` now carries a `triggers`
 column, so an artifact states the set it was produced with.
 
-## Not yet done
+## Operating point of the thesis study
 
-* The thesis text of Section 6.4.2 (and the numbers of Section 6.5) still
-  describe the six-condition set. Nothing in `thesis-overleaf` was touched.
-* `results_triggers/` is not wired into `sync_thesis_assets.sh` on purpose.
+The Chapter 6 text reports the method at $m^{\mathrm{risk}}=2$ days with
+$L^{\mathrm{per}}=5$ days, read off the grid of Section 6.6.4 of the chapter.
+Every block run at that point carries the suffix `_op`, so the artifacts at the
+configuration default stay in place:
+
+```bash
+python3 -m online_grouping.trigger_study --grid --jobs 16          # grid, at default
+python3 -m online_grouping.experiment --seeds 30 --jobs 16 \
+        --out results/main_op --set policy.risk_margin_days=2 \
+        --set policy.replan_max_interval=5                          # main comparison
+python3 -m online_grouping.figures --results results/main_op --out results/main_op/figures
+python3 -m online_grouping.tex_table --results results/main_op --out results/tables_op
+python3 -m online_grouping.trigger_study --ablation --robustness --trace \
+        --m-risk 2 --L-per 5 --tag _op --jobs 16
+python3 -m online_grouping.trigger_report --latex --tag _op --channel-seeds 20
+```
+
+`--m-risk`, `--L-per` and `--tag` are propagated to every block, so the
+comparison of trigger sets, the record-quality sensitivity and the trace
+describe the same configuration as the main table. `verify` refuses a non-default
+operating point, because its reference was frozen at the default.
+
+What the thesis reads from here:
+
+| thesis object | source |
+|---|---|
+| Table 6.3 `tab:unc-main` | `results/tables_op/tab_ch6_main_combined.tex` from `results/main_op` |
+| Table 6.4 `tab:unc-triggers` | `results_triggers/latex/tab_ch6_triggers.tex` from `results_triggers/ablation_op` |
+| Table 6.5 `tab:unc-channels` | `results_triggers/latex/tab_ch6_channels.tex` from `results_triggers/robustness_op` |
+| Figure 6.3 `fig:unc-triggers` | `results_triggers/figures/fig_ch6_triggers.pdf` from `results_triggers/grid` |
+
+`Thesis/tables/tab_ch6_main_combined.tex` was regenerated at the operating
+point; the per-variant tables and the sensitivity tables in `Thesis/tables/`
+still come from the pre-reduction suite and are not `\input` by the chapter.
+Regenerating them means re-running `run_experiments.sh` without the pin above,
+which is a decision about the published numbers, not a mechanical step.
+
+## Still open
+
+* The `clean` channel of the record-quality block: both arms are far more
+  expensive than under the degraded channels and the cost is dominated by
+  emergency dispatch, and the reduced arm solves about 120 times there against
+  20--30 in the other channels. Recorded in the report as an observation; the
+  event classification and the filter were not touched.
+* `m^{\mathrm{risk}}=0` remains the configuration default while the thesis
+  study runs at 2 days. At 0 the margin condition fires once a limit has been
+  reached, which the trace of `results_triggers/trace` shows directly.
+* `results_triggers/` is deliberately not wired into `sync_thesis_assets.sh`:
+  the four objects above are committed as generated files, so the thesis does
+  not depend on a run of this repository.

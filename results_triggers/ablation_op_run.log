@@ -1,0 +1,45 @@
+840 runs on 4 variants x 30 seeds x 7 policies
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+Restricted license - for non-production use only - expires 2028-11-29
+  50/840 (27s)
+  100/840 (42s)
+  150/840 (63s)
+  200/840 (77s)
+  250/840 (86s)
+  300/840 (107s)
+  350/840 (122s)
+  400/840 (139s)
+  450/840 (183s)
+  500/840 (227s)
+  550/840 (258s)
+  600/840 (295s)
+  650/840 (319s)
+  700/840 (351s)
+  750/840 (386s)
+  800/840 (410s)
+finished in 417s
+/home/ubadmin/miniconda3/lib/python3.14/site-packages/scipy/stats/_wilcoxon.py:192: RuntimeWarning: invalid value encountered in scalar divide
+  z = (r_plus - mn) / se
+wrote /home/ubadmin/projects/hd-thesis-opt/og/results_triggers/ablation_op/rows.csv (840 runs) and summary.csv (28 cells)
+[ablation] 840 runs -> /home/ubadmin/projects/hd-thesis-opt/og/results_triggers/ablation_op
+{
+ "ablation": {
+  "runs": 840,
+  "out": "/home/ubadmin/projects/hd-thesis-opt/og/results_triggers/ablation_op"
+ }
+}
+DONE
