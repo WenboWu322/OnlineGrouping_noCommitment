@@ -74,7 +74,8 @@ class _Recorder(OnlineRunner):
             f = self.filters[self.capture_pmec]
             if f.mean is not None:
                 self.posterior[day] = (float(f.mean[0]),
-                                       float(np.sqrt(f.cov[0, 0])))
+                                       float(np.sqrt(f.cov[0, 0])),
+                                       int(f.cycle))
 
     def _refresh_tasks(self, day: int) -> None:
         super()._refresh_tasks(day)
@@ -247,7 +248,8 @@ def series_of(run, pmec: str, posterior: dict | None) -> dict:
     the filtered pressure after that record has been taken in.
     """
     rows = [t for t in run.truth_log if t['pmec'] == pmec]
-    out = dict(day=[], truth=[], record=[], estimate=[], sd=[], shock=[])
+    out = dict(day=[], truth=[], record=[], estimate=[], sd=[], cycle=[],
+               shock=[])
     for t in sorted(rows, key=lambda r: r['day']):
         d = t['day']
         post = (posterior or {}).get(d)
@@ -257,6 +259,7 @@ def series_of(run, pmec: str, posterior: dict | None) -> dict:
                              else float(t['observation']))
         out['estimate'].append(None if post is None else post[0])
         out['sd'].append(None if post is None else post[1])
+        out['cycle'].append(None if post is None else post[2])
         out['shock'].append(bool(t['shocks']))
     return out
 
@@ -264,6 +267,31 @@ def series_of(run, pmec: str, posterior: dict | None) -> dict:
 # ---------------------------------------------------------------------------
 # the figure
 # ---------------------------------------------------------------------------
+def continuous(day, series, key):
+    """The series as a continuous line, with a vertical where a cycle breaks.
+
+    Days are points, and between two days the filtered pressure is a quantity
+    that drifts: the line joining them is right.  A gas refilling is the one
+    change that takes no time at all -- it is carried out within its day, and
+    the estimate that day belongs to the new cycle.  So at the day a cycle
+    begins, the day is repeated, and the line runs up it: everywhere else the
+    curve is continuous, and the jump is where it has to be, vertical.
+    """
+    y = np.asarray([np.nan if v is None else v
+                    for v in series[key]], dtype=float)
+    cyc = series.get('cycle') or [None] * len(day)
+    x, yy = [], []
+    for i, d in enumerate(day):
+        if i and cyc[i] is not None and cyc[i - 1] is not None \
+                and cyc[i] != cyc[i - 1] and np.isfinite(y[i]) \
+                and np.isfinite(y[i - 1]):
+            x.append(d)                      # the same day, the old level
+            yy.append(y[i - 1])
+        x.append(d)
+        yy.append(y[i])
+    return np.asarray(x, dtype=float), np.asarray(yy, dtype=float)
+
+
 def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
            window: tuple | None = None) -> None:
     """The compartment as it was seen: the records, the estimate, the decisions.
@@ -288,10 +316,18 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
     sel = [i for i, d in enumerate(series['day']) if lo <= d <= hi]
     day = np.asarray([series['day'][i] for i in sel], dtype=float)
     truth = np.asarray([series['truth'][i] for i in sel], dtype=float)
+    sel_series = {k: [series[k][i] for i in sel] for k in
+                  ('day', 'truth', 'record', 'estimate', 'sd', 'cycle')}
     est = np.asarray([np.nan if series['estimate'][i] is None
                       else series['estimate'][i] for i in sel], dtype=float)
     sdv = np.asarray([np.nan if series['sd'][i] is None else series['sd'][i]
                       for i in sel], dtype=float)
+    # the estimate, its interval, and the pressure it estimates: one sampling
+    # each, carrying the vertical of the day the new cycle began
+    x, estc = continuous(day, sel_series, 'estimate')
+    _, truthc = continuous(day, sel_series, 'truth')
+    _, sdc = continuous(day, sel_series, 'sd')
+
     rec = [(series['day'][i], series['record'][i],
             series['record'][i] - series['truth'][i]) for i in sel
            if series['record'][i] is not None]
@@ -305,13 +341,11 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
     fig.subplots_adjust(left=0.115, right=0.985, top=0.99, bottom=0.10)
 
     # ---- panel (a): the record, the pressure behind it, the estimate of it
-    ax1.fill_between(day, est - 2 * sdv, est + 2 * sdv, color='C0', alpha=0.18,
-                     lw=0, step='post',
-                     label=r'estimate and its $2\sigma_i$ interval')
+    ax1.fill_between(x, estc - 2 * sdc, estc + 2 * sdc, color='C0', alpha=0.18,
+                     lw=0, label=r'estimate and its $2\sigma_i$ interval')
     ax1.plot(rec_d, rec_y, ls='none', marker='.', ms=4.2, color='0.42',
              label='record reported to the operator')
-    ax1.plot(day, est, color='C0', lw=1.2, drawstyle='steps-post',
-             label='filtered estimate')
+    ax1.plot(x, estc, color='C0', lw=1.2, label='filtered estimate')
     ax1.axhline(s.p_ref, color='0.4', lw=0.9, ls='--')
     ax1.axhline(s.p_min, color='crimson', lw=0.9, ls='-.')
     ax1.text(hi - 0.3, s.p_ref + 0.007, r'$p^{\mathrm{ref}}$', ha='right',
@@ -360,9 +394,9 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
     ax2.vlines(rec_d, 0, rec_r, color='0.45', lw=0.8)
     ax2.plot(rec_d, rec_r, ls='none', marker='o', ms=2.8, color='0.35',
              label='record $-$ pressure')
-    ax2.fill_between(day, est - truth - 2 * sdv, est - truth + 2 * sdv,
-                     color='C0', alpha=0.18, lw=0, step='post')
-    ax2.plot(day, est - truth, color='C0', lw=1.1, drawstyle='steps-post',
+    ax2.fill_between(x, estc - truthc - 2 * sdc, estc - truthc + 2 * sdc,
+                     color='C0', alpha=0.18, lw=0)
+    ax2.plot(x, estc - truthc, color='C0', lw=1.1,
              label='filtered estimate $-$ pressure')
     ax2.axhline(0, color='0.3', lw=0.7)
     span = max(float(np.nanmax(np.abs(rec_r))) if rec_r.size else 0.0,
