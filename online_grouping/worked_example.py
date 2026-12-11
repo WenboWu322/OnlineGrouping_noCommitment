@@ -62,6 +62,18 @@ class _Recorder(OnlineRunner):
         self.capture_day = capture_day
         self.capture_pmec = capture_pmec
         self.pred = None
+        # The filter as it stands once the record of the day has been taken in:
+        # that is the state the record of the day and the work of the day are
+        # about, and it is what the figure draws next to the record.
+        self.posterior = {}
+
+    def _update_filters(self, day: int, obs) -> None:
+        super()._update_filters(day, obs)
+        if self.capture_pmec in self.filters:
+            f = self.filters[self.capture_pmec]
+            if f.mean is not None:
+                self.posterior[day] = (float(f.mean[0]),
+                                       float(np.sqrt(f.cov[0, 0])))
 
     def _refresh_tasks(self, day: int) -> None:
         super()._refresh_tasks(day)
@@ -101,10 +113,11 @@ def run_once(variant: str, seed: int, capture_pmec=None, capture_day=None,
     cfg, strategy = _build(variant, seed, m_risk, L_per)
     world = World(cfg)
     if capture_pmec is None:
-        return cfg, OnlineRunner(cfg, world, strategy).run()
+        return cfg, OnlineRunner(cfg, world, strategy).run(), None, None
     runner = _Recorder(cfg, world, strategy, {capture_pmec}, capture_day,
                        capture_pmec)
-    return cfg, runner.run(), runner.pred
+    run = runner.run()
+    return cfg, run, runner.pred, runner.posterior
 
 
 # ---------------------------------------------------------------------------
@@ -223,10 +236,45 @@ def digest(cfg, hist, pmec, lo=None, hi=None) -> str:
     return '\n'.join(lines)
 
 
+def series_of(run, pmec: str, posterior: dict | None) -> dict:
+    """The three things the figure of Section 6.6.5 compares, day by day.
+
+    ``truth`` is the pressure the simulator produced at the end of the day,
+    after the day's work; ``record`` is the number the monitoring channel
+    reported for that day -- noisy, quantised to the resolution of the field
+    device, and ``None`` when the day was not reported at all; ``estimate`` is
+    the filtered pressure after that record has been taken in.
+    """
+    rows = [t for t in run.truth_log if t['pmec'] == pmec]
+    out = dict(day=[], truth=[], record=[], estimate=[], sd=[], shock=[])
+    for t in sorted(rows, key=lambda r: r['day']):
+        d = t['day']
+        post = (posterior or {}).get(d)
+        out['day'].append(d)
+        out['truth'].append(float(t['pressure']))
+        out['record'].append(None if t['observation'] is None
+                             else float(t['observation']))
+        out['estimate'].append(None if post is None else post[0])
+        out['sd'].append(None if post is None else post[1])
+        out['shock'].append(bool(t['shocks']))
+    return out
+
+
 # ---------------------------------------------------------------------------
 # the figure
 # ---------------------------------------------------------------------------
-def figure(cfg, hist, pred, out_pdf: Path, capture_day: int) -> None:
+def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int) -> None:
+    """The compartment as it was seen: the records, the estimate, the decisions.
+
+    Three panels share the day axis.  The first draws what the monitoring
+    channel reported (dots, with the gaps of the days that were not reported),
+    the pressure the simulator produced (line) and the filtered estimate with
+    its interval, together with the prediction the decision day rested on.  The
+    second draws the difference between each reported number and the pressure
+    it reports: the noise, the resolution it is quantised to, and the way the
+    estimate stays within its own interval of the truth.  The third draws what
+    the procedure decided about the task.
+    """
     s = cfg.scenario
     z = float(norm.ppf(1.0 - s.epsilon))
     rows = hist['rows']
@@ -235,25 +283,32 @@ def figure(cfg, hist, pred, out_pdf: Path, capture_day: int) -> None:
     last = exec_day if exec_day is not None else max(t['day'] for t in rows)
     lo = max(0, first - 8)
     hi = min(s.T, last + 8)
-    rows_x = [t for t in rows if lo <= t['day'] <= hi]
-    days = [t['day'] for t in rows_x]
-    p_true = [t['p_true'] for t in rows_x]
-    xs = np.asarray(days, dtype=float)
-    ph = np.asarray([np.nan if t['p_hat'] is None else t['p_hat']
-                     for t in rows_x], dtype=float)
-    sh = np.asarray([np.nan if t['sd'] is None else t['sd']
-                     for t in rows_x], dtype=float)
+    sel = [i for i, d in enumerate(series['day']) if lo <= d <= hi]
+    day = np.asarray([series['day'][i] for i in sel], dtype=float)
+    truth = np.asarray([series['truth'][i] for i in sel], dtype=float)
+    est = np.asarray([np.nan if series['estimate'][i] is None
+                      else series['estimate'][i] for i in sel], dtype=float)
+    sdv = np.asarray([np.nan if series['sd'][i] is None else series['sd'][i]
+                      for i in sel], dtype=float)
+    rec = [(series['day'][i], series['record'][i],
+            series['record'][i] - series['truth'][i]) for i in sel
+           if series['record'][i] is not None]
+    rec_d = np.asarray([r[0] for r in rec], dtype=float)
+    rec_y = np.asarray([r[1] for r in rec], dtype=float)
+    rec_r = np.asarray([r[2] for r in rec], dtype=float)
 
-    fig, (ax1, ax2) = plt.subplots(
-        2, 1, figsize=(7.0, 4.9), sharex=True,
-        gridspec_kw=dict(height_ratios=[1.75, 1.0], hspace=0.06))
-    fig.subplots_adjust(left=0.115, right=0.985, top=0.99, bottom=0.135)
+    fig, (ax1, ax2, ax3) = plt.subplots(
+        3, 1, figsize=(7.0, 6.6), sharex=True,
+        gridspec_kw=dict(height_ratios=[1.9, 0.62, 1.0], hspace=0.07))
+    fig.subplots_adjust(left=0.115, right=0.985, top=0.99, bottom=0.10)
 
-    # ---- panel (a): what the compartment did, and what was known of it
-    ax1.fill_between(xs, ph - 2 * sh, ph + 2 * sh, color='C0', alpha=0.18,
+    # ---- panel (a): the record, the pressure behind it, the estimate of it
+    ax1.fill_between(day, est - 2 * sdv, est + 2 * sdv, color='C0', alpha=0.18,
                      lw=0, label=r'$\widehat{p}_i \pm 2\sigma_i$')
-    ax1.plot(xs, p_true, color='0.3', lw=1.3, label='simulated pressure')
-    ax1.plot(xs, ph, color='C0', lw=1.2, label='filtered estimate')
+    ax1.plot(rec_d, rec_y, ls='none', marker='.', ms=4.2, color='0.42',
+             label='record reported to the operator')
+    ax1.plot(day, truth, color='0.2', lw=1.1, label='pressure of the simulation')
+    ax1.plot(day, est, color='C0', lw=1.2, label='filtered estimate')
     ax1.axhline(s.p_ref, color='0.4', lw=0.9, ls='--')
     ax1.axhline(s.p_min, color='crimson', lw=0.9, ls='-.')
     ax1.text(hi - 0.3, s.p_ref + 0.007, r'$p^{\mathrm{ref}}$', ha='right',
@@ -264,14 +319,13 @@ def figure(cfg, hist, pred, out_pdf: Path, capture_day: int) -> None:
     # the prediction of the decision day shown
     leads = np.arange(len(pred['mean']))
     d0 = pred['day']
-    mean, sdv = pred['mean'], pred['sd']
-    lam = mean - z * sdv
+    mean, sd = pred['mean'], pred['sd']
+    lam = mean - z * sd
     ax1.fill_between(d0 + leads, mean, lam, color='C3', alpha=0.12, lw=0)
     ax1.plot(d0 + leads, mean, color='C3', lw=1.1, ls='--',
              label=r'prediction at $d^*$: $\mu_i(h)$')
     ax1.plot(d0 + leads, lam, color='C3', lw=1.1, ls=':',
              label=r'lower bound $\lambda_i(h)$')
-
     cap = next(t for t in rows if t['day'] == d0)
     if cap['tau0'] is not None:
         ax1.plot([cap['tau0']], [s.p_ref], marker='D', ms=6, color='C3',
@@ -281,98 +335,120 @@ def figure(cfg, hist, pred, out_pdf: Path, capture_day: int) -> None:
         ax1.plot([hist['realised']], [s.p_ref], marker='D', ms=6.5, mfc='none',
                  mec='0.15', mew=1.1, ls='none',
                  label=r'realized reference date $\tau_n^{0,\mathrm{real}}$')
-    shock_days = [t['day'] for t in rows_x if t.get('shock')]
-    if shock_days:
-        ax1.plot(shock_days,
-                 [t['p_true'] for t in rows_x if t.get('shock')],
-                 marker='x', ms=5.5, color='darkorange', lw=0,
-                 label='shock in the leak rate')
-
+    sh = [i for i in sel if series['shock'][i]]
+    if sh:
+        ax1.plot([series['day'][i] for i in sh],
+                 [series['truth'][i] for i in sh], marker='x', ms=5.5,
+                 color='darkorange', lw=0, label='shock in the leak rate')
+    ymin = min(s.p_min, np.nanmin(rec_y)) - 0.012
+    ymax = max(np.nanmax(rec_y), np.nanmax(truth), np.nanmax(est) + 2 * np.nanmax(sdv))
+    ax1.set_ylim(ymin, ymax + 0.012)
     ax1.set_ylabel('pressure (bar)', fontsize=8.5)
     ax1.tick_params(labelsize=8)
-    ax1.set_ylim(min(min(p_true), s.p_min - 0.03) - 0.01,
-                 max(max(p_true), np.nanmax(ph) + 2 * np.nanmax(sh)) + 0.06)
-    ax1.legend(loc='upper left', fontsize=7.0, ncol=2, framealpha=0.94,
+    ax1.legend(loc='lower left', fontsize=6.9, ncol=2, framealpha=0.94,
                borderpad=0.4, handlelength=1.8, columnspacing=1.1)
 
-    # ---- panel (b): the task: its corridor, the date it was given, its execution
+    # ---- panel (b): what the record and the estimate are from the pressure
+    ax2.vlines(rec_d, 0, rec_r, color='0.45', lw=0.8)
+    ax2.plot(rec_d, rec_r, ls='none', marker='o', ms=2.8, color='0.35',
+             label='record $-$ pressure')
+    ax2.fill_between(day, est - truth - 2 * sdv, est - truth + 2 * sdv,
+                     color='C0', alpha=0.18, lw=0)
+    ax2.plot(day, est - truth, color='C0', lw=1.1,
+             label='filtered estimate $-$ pressure')
+    ax2.axhline(0, color='0.3', lw=0.7)
+    span = max(float(np.nanmax(np.abs(rec_r))) if rec_r.size else 0.0,
+               float(np.nanmax(est - truth + 2 * sdv)),
+               -float(np.nanmin(est - truth - 2 * sdv)), 1e-3)
+    ax2.set_ylim(-1.15 * span, 1.15 * span)
+    ax2.set_ylabel('deviation\n(bar)', fontsize=8)
+    ax2.tick_params(labelsize=8)
+    ax2.legend(loc='upper left', fontsize=6.9, framealpha=0.94, ncol=2,
+               borderpad=0.35, handlelength=1.6, columnspacing=1.0)
+
+    # ---- panel (c): the task: its corridor, the date it was given, its execution
     y_ceil, y_plan, y_solve = 2.0, 1.0, 0.0
     if cap['earliest'] is not None:
         in_win = min(cap['deadline'], d0 + s.L_win - 1)
-        ax2.barh(y_ceil, in_win - cap['earliest'] + 1, left=cap['earliest'],
+        ax3.barh(y_ceil, in_win - cap['earliest'] + 1, left=cap['earliest'],
                  height=0.34, color='C2', alpha=0.55, edgecolor='C2', lw=0.7)
         if cap['deadline'] > in_win:
-            ax2.barh(y_ceil, cap['deadline'] - in_win, left=in_win + 1,
+            ax3.barh(y_ceil, cap['deadline'] - in_win, left=in_win + 1,
                      height=0.34, color='white', alpha=0.9, edgecolor='C2',
                      lw=0.7, hatch='//')
-        ax2.text(cap['earliest'] - 0.6, y_ceil, str(cap['earliest']), ha='right',
+        ax3.text(cap['earliest'] - 0.6, y_ceil, str(cap['earliest']), ha='right',
                  va='center', fontsize=7, color='0.35')
-        ax2.text(cap['deadline'] + 1.1, y_ceil + 0.13, str(cap['deadline']),
+        ax3.text(cap['deadline'] + 1.1, y_ceil + 0.13, str(cap['deadline']),
                  ha='left', va='center', fontsize=7, color='0.35')
-        ax2.text(cap['deadline'] + 1.1, y_ceil - 0.13,
+        ax3.text(cap['deadline'] + 1.1, y_ceil - 0.13,
                  r'$\overline{d}_n$', ha='left', va='center', fontsize=7,
                  color='0.35')
         if cap['tau0'] is not None:
-            ax2.annotate(r'$\mathcal{F}_n^{d^*}(\varepsilon)$',
+            ax3.annotate(r'$\mathcal{F}_n^{d^*}(\varepsilon)$',
                          ((cap['earliest'] + in_win) / 2, y_ceil), ha='center',
                          va='center', fontsize=7.5, color='0.2')
-    plans = sorted({t['plan_after'] for t in rows_x
+    plans = sorted({t['plan_after'] for t in rows_x(hist, lo, hi)
                     if t['plan_after'] is not None})
     for P in plans:
-        ndays = sum(1 for t in rows_x if t['plan_after'] == P)
-        ax2.plot([P], [y_plan], marker='o', ms=4.0 + 1.6 * ndays, color='C0',
+        ndays = sum(1 for t in rows_x(hist, lo, hi) if t['plan_after'] == P)
+        ax3.plot([P], [y_plan], marker='o', ms=4.0 + 1.6 * ndays, color='C0',
                  alpha=0.85, ls='none')
-        ax2.text(P, y_plan - 0.30, str(P), ha='center', va='top', fontsize=7,
+        ax3.text(P, y_plan - 0.30, str(P), ha='center', va='top', fontsize=7,
                  color='0.25')
     for c in hist['changes']:
         if not (lo <= c['day'] <= hi) or c['old'] not in plans:
             continue
-        ax2.annotate('', xy=(c['new'] - 0.35, y_plan + 0.20),
+        ax3.annotate('', xy=(c['new'] - 0.35, y_plan + 0.20),
                      xytext=(c['old'] + 0.35, y_plan + 0.20),
                      arrowprops=dict(arrowstyle='-|>', color='C0', lw=1.1))
-        ax2.text((c['old'] + c['new']) / 2, y_plan + 0.36,
+        ax3.text((c['old'] + c['new']) / 2, y_plan + 0.36,
                  f"on day {c['day']}", ha='center', va='bottom', fontsize=7,
                  color='C0')
     if exec_day is not None:
-        ax2.plot([exec_day], [y_plan], marker='o', ms=8.5, color='black',
+        ax3.plot([exec_day], [y_plan], marker='o', ms=8.5, color='black',
                  ls='none')
         n_other = len(hist['cluster']) - 1
-        ax2.annotate(f'executed on day {exec_day}\nwith {n_other} other task'
+        ax3.annotate(f'executed on day {exec_day}\nwith {n_other} other task'
                      + ('s' if n_other != 1 else ''),
                      (exec_day, y_plan), textcoords='offset points',
                      xytext=(16, 0), ha='left', va='center', fontsize=7.4)
     for d, r in sorted(hist['solves'].items()):
         if not (lo <= d <= hi):
             continue
-        ax2.plot([d], [y_solve], marker='^', ms=5.0,
+        ax3.plot([d], [y_solve], marker='^', ms=5.0,
                  color='C0' if 'margin' in r else '0.55', ls='none')
-    ax2.plot([], [], marker='^', ms=5.0, color='C0', ls='none',
+    ax3.plot([], [], marker='^', ms=5.0, color='C0', ls='none',
              label=r'solved, $m^{\mathrm{risk}}$')
-    ax2.plot([], [], marker='^', ms=5.0, color='0.55', ls='none',
+    ax3.plot([], [], marker='^', ms=5.0, color='0.55', ls='none',
              label=r'solved, $L^{\mathrm{per}}$')
-    ax2.set_yticks([y_ceil, y_plan, y_solve])
-    ax2.set_yticklabels([r'admissible days at $d^*$', r'planned day $t_n^{\mathrm{plan}}$',
+    ax3.set_yticks([y_ceil, y_plan, y_solve])
+    ax3.set_yticklabels([r'admissible days at $d^*$',
+                         r'planned day $t_n^{\mathrm{plan}}$',
                          r'solved?'], fontsize=7.5)
-    ax2.set_ylim(-0.62, 2.62)
-    ax2.set_xlim(lo - 1.5, hi + 1.5)
-    ax2.set_xlabel('day', fontsize=8.5)
-    ax2.tick_params(labelsize=8)
-    ax2.set_xticks(range(int(lo) // 5 * 5, int(hi) + 1, 5))
-    ax2.grid(axis='x', lw=0.4, alpha=0.3)
-    ax2.legend(loc='upper left', fontsize=7.2, framealpha=0.94, borderpad=0.35,
+    ax3.set_ylim(-0.62, 2.62)
+    ax3.set_xlim(lo - 1.5, hi + 1.5)
+    ax3.set_xlabel('day', fontsize=8.5)
+    ax3.tick_params(labelsize=8)
+    ax3.set_xticks(range(int(lo) // 5 * 5, int(hi) + 1, 5))
+    ax3.grid(axis='x', lw=0.4, alpha=0.3)
+    ax3.legend(loc='upper left', fontsize=7.2, framealpha=0.94, borderpad=0.35,
                handlelength=1.1, ncol=2, columnspacing=1.0)
 
-    # ---- marks shared by both panels
-    for ax in (ax1, ax2):
+    # ---- marks shared by the panels
+    for ax in (ax1, ax2, ax3):
         ax.axvspan(d0 - 0.5, d0 + 0.5, color='0.6', alpha=0.15, lw=0)
         if exec_day is not None:
             ax.axvline(exec_day, color='0.15', lw=0.9, ls=(0, (4, 3)))
-    ax2.text(d0, 2.40, f'$d^* = {d0}$', fontsize=7.8, ha='center', va='center',
+    ax3.text(d0, 2.40, f'$d^* = {d0}$', fontsize=7.8, ha='center', va='center',
              color='0.25')
-    fig.align_ylabels((ax1, ax2))
+    fig.align_ylabels((ax1, ax2, ax3))
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_pdf, bbox_inches='tight')
     plt.close(fig)
+
+
+def rows_x(hist, lo, hi) -> list[dict]:
+    return [t for t in hist['rows'] if lo <= t['day'] <= hi]
 
 
 # ---------------------------------------------------------------------------
@@ -389,7 +465,27 @@ def run_cluster(hist, cfg) -> list[dict]:
             for e in hist['mates']]
 
 
-def facts(cfg, hist, pred, pmec) -> dict:
+def noise_of(hist, cfg, lo=None, hi=None) -> dict:
+    """How far the reported number is from the pressure, over the life of the task.
+
+    The records are what the method sees; the text quotes these figures for the
+    compartment shown, so they are computed from the same log as the figure.
+    """
+    ser = hist.get('series') or {}
+    days = ser.get('day') or []
+    keep = [i for i, d in enumerate(days)
+            if lo is None or lo <= d <= hi]
+    rows = [ser['record'][i] for i in keep]
+    truth = [ser['truth'][i] for i in keep]
+    dev = [abs(r - t) for r, t in zip(rows, truth) if r is not None]
+    return dict(n_days=len(rows), n_missing=sum(1 for r in rows if r is None),
+                mean_abs_dev=None if not dev else round(float(np.mean(dev)), 5),
+                max_abs_dev=None if not dev else round(float(np.max(dev)), 5),
+                quantisation=cfg.policy.quantisation,
+                sigma_measurement=cfg.policy.sigma_meas)
+
+
+def facts(cfg, hist, pred, pmec, window) -> dict:
     s = cfg.scenario
     rows = hist['rows']
     cap = next(t for t in rows if t['day'] == pred['day'])
@@ -431,6 +527,7 @@ def facts(cfg, hist, pred, pmec) -> dict:
                             if t['day'] == hist['exec_day']), None),
         sd_at_exec=next((t['sd'] for t in rows if t['day'] == hist['exec_day']),
                         None),
+        noise=noise_of(hist, cfg, window[0], window[1]),
         solves_while_task=len(solves_life),
         solve_days_while_task=sorted(solves_life),
         reasons_while_task={d: r for d, r in sorted(solves_life.items())},
@@ -451,9 +548,10 @@ def facts(cfg, hist, pred, pmec) -> dict:
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
-    keys = ['day', 'p_true', 'p_hat', 'alpha_hat', 'sd', 'tau0', 'deadline',
-            'earliest', 'latest_in_window', 'assigned', 'slack_planned',
-            'slack_earliest', 'solved', 'reasons', 'shock', 'executed']
+    keys = ['day', 'p_true', 'record', 'estimate', 'sd', 'p_hat', 'alpha_hat',
+            'tau0', 'deadline', 'earliest', 'latest_in_window', 'assigned',
+            'slack_planned', 'slack_earliest', 'solved', 'reasons', 'shock',
+            'executed']
     with path.open('w', newline='') as fh:
         w = csv.DictWriter(fh, fieldnames=keys, extrasaction='ignore')
         w.writeheader()
@@ -487,7 +585,7 @@ def main() -> None:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    cfg, first = run_once(args.variant, args.seed)
+    cfg, first, _, _ = run_once(args.variant, args.seed)
     pmec = args.pmec or pick_pmec(first)
     hist0 = task_history(cfg, first, pmec)
     cap_day = args.capture_day
@@ -500,11 +598,24 @@ def main() -> None:
                    max((e for e in hist0['solves']
                         if hist0['exec_day'] is None or e <= hist0['exec_day']),
                        default=hist0['solves'] and max(hist0['solves'])))
-    cfg, run, pred = run_once(args.variant, args.seed, pmec, cap_day)
+    cfg, run, pred, post = run_once(args.variant, args.seed, pmec, cap_day)
     hist = task_history(cfg, run, pmec)
+    series = series_of(run, pmec, post)
+    hist['series'] = series
     if pred is None:
         raise SystemExit('the capture day carries no filter state for this PMEC')
 
+    # the days the figure draws, so that the summary the text quotes is the
+    # summary of what the reader sees
+    first = min(t['day'] for t in hist['rows'] if t['tau0'] is not None)
+    lo = max(0, first - 8)
+    hi = min(cfg.scenario.T, (hist['exec_day'] or first) + 8)
+
+    idx = {d: i for i, d in enumerate(series['day'])}
+    for r in hist['rows']:
+        i = idx.get(r['day'])
+        r['record'] = None if i is None else series['record'][i]
+        r['estimate'] = None if i is None else series['estimate'][i]
     write_csv(out / 'example_trace.csv', hist['rows'])
     events = ([dict(kind='solve', day=d, detail=r)
                for d, r in sorted(hist['solves'].items())]
@@ -514,19 +625,19 @@ def main() -> None:
                       detail=';'.join(hist['cluster']))
                  if hist['exec_day'] is not None else dict(kind='none')])
     write_events(out / 'example_events.csv', events)
-    f = facts(cfg, hist, pred, pmec)
+    f = facts(cfg, hist, pred, pmec, (lo, hi))
     f['variant'] = args.variant
     f['seed'] = args.seed
     (out / 'example_facts.json').write_text(json.dumps(f, indent=1, sort_keys=True))
-    figure(cfg, hist, pred, out / 'fig_ch6_example.pdf', cap_day)
+    figure(cfg, hist, pred, series, out / 'fig_ch6_example.pdf', cap_day)
 
     print(f'{args.variant} seed {args.seed} policy {POLICY}: '
           f'{cfg.scenario.n_pmec} PMECs, T={cfg.scenario.T} days')
     print(f'compartment shown: {pmec}')
-    first = min(t['day'] for t in hist['rows'] if t['tau0'] is not None)
-    lo = max(0, first - 8)
-    hi = min(cfg.scenario.T, (f['exec_day'] or first) + 6)
     print(digest(cfg, hist, pmec, lo, hi))
+    print('records in view: %d days, %d missing; mean |record - pressure| = %s bar, '
+          'max %s bar' % (f['noise']['n_days'], f['noise']['n_missing'],
+                          f['noise']['mean_abs_dev'], f['noise']['max_abs_dev']))
     print('\nkey days: task created %s, capture day d* = %s, executed %s '
           '(with %d others)' % (f['created_day'], cap_day, f['exec_day'],
                                 len(f['cluster']) - 1))

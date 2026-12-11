@@ -163,6 +163,14 @@
  "m_risk": 2.0,
  "n_changes_pmec": 4,
  "n_solves_run": 51,
+ "noise": {
+  "max_abs_dev": 0.0144,
+  "mean_abs_dev": 0.00666,
+  "n_days": 28,
+  "n_missing": 0,
+  "quantisation": 0.01,
+  "sigma_measurement": 0.008
+ },
  "notice_days": null,
  "p_hat_at_exec": 3.200996836523153,
  "p_plan": 3.0,
