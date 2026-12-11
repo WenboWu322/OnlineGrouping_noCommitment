@@ -33,6 +33,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 import numpy as np
 from scipy.stats import norm
 
@@ -263,7 +264,8 @@ def series_of(run, pmec: str, posterior: dict | None) -> dict:
 # ---------------------------------------------------------------------------
 # the figure
 # ---------------------------------------------------------------------------
-def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int) -> None:
+def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
+           window: tuple | None = None) -> None:
     """The compartment as it was seen: the records, the estimate, the decisions.
 
     Three panels share the day axis.  The first draws what the monitoring
@@ -307,7 +309,6 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int) -> None:
                      lw=0, label=r'$\widehat{p}_i \pm 2\sigma_i$')
     ax1.plot(rec_d, rec_y, ls='none', marker='.', ms=4.2, color='0.42',
              label='record reported to the operator')
-    ax1.plot(day, truth, color='0.2', lw=1.1, label='pressure of the simulation')
     ax1.plot(day, est, color='C0', lw=1.2, label='filtered estimate')
     ax1.axhline(s.p_ref, color='0.4', lw=0.9, ls='--')
     ax1.axhline(s.p_min, color='crimson', lw=0.9, ls='-.')
@@ -319,6 +320,10 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int) -> None:
     # the prediction of the decision day shown
     leads = np.arange(len(pred['mean']))
     d0 = pred['day']
+    if window is None:
+        # the days that day's solution could choose among, as the planner
+        # counts them: the decision day itself, then L^win - 1 more
+        window = (d0, min(s.T, d0 + s.L_win - 1))
     mean, sd = pred['mean'], pred['sd']
     lam = mean - z * sd
     ax1.fill_between(d0 + leads, mean, lam, color='C3', alpha=0.12, lw=0)
@@ -341,12 +346,13 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int) -> None:
                  [series['truth'][i] for i in sh], marker='x', ms=5.5,
                  color='darkorange', lw=0, label='shock in the leak rate')
     ymin = min(s.p_min, np.nanmin(rec_y)) - 0.012
-    ymax = max(np.nanmax(rec_y), np.nanmax(truth), np.nanmax(est) + 2 * np.nanmax(sdv))
+    ymax = max(np.nanmax(rec_y), np.nanmax(est) + 2 * np.nanmax(sdv))
     ax1.set_ylim(ymin, ymax + 0.012)
     ax1.set_ylabel('pressure (bar)', fontsize=8.5)
     ax1.tick_params(labelsize=8)
-    ax1.legend(loc='lower left', fontsize=6.9, ncol=2, framealpha=0.94,
-               borderpad=0.4, handlelength=1.8, columnspacing=1.1)
+    # the legend is written once, at the end, from what the panel drew before
+    # the shading of the window and the decision day were laid down
+    handles, labels = ax1.get_legend_handles_labels()
 
     # ---- panel (b): what the record and the estimate are from the pressure
     ax2.vlines(rec_d, 0, rec_r, color='0.45', lw=0.8)
@@ -434,9 +440,23 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int) -> None:
     ax3.legend(loc='upper left', fontsize=7.2, framealpha=0.94, borderpad=0.35,
                handlelength=1.1, ncol=2, columnspacing=1.0)
 
+    # ---- the window of the decision day, the days that solution could use:
+    # a band across the three panels, named where there is room for a sentence
+    wlo, whi = window[0], window[1]
+    for ax in (ax1, ax2, ax3):
+        ax.axvspan(wlo - 0.5, whi + 0.5, color='seagreen', alpha=0.08, lw=0,
+                   zorder=0)
+    ax3.text((wlo + whi) / 2, -0.47,
+             'window of the decision day: day %d to %d' % (wlo, whi),
+             fontsize=7.2, ha='center', va='center', color='seagreen')
+    ax1.legend(handles + [Patch(facecolor='seagreen', alpha=0.25, lw=0)],
+               labels + [r'window $\mathcal{W}_{d^*}$ of the decision day'],
+               loc='lower left', fontsize=6.9, ncol=2, framealpha=0.94,
+               borderpad=0.4, handlelength=1.8, columnspacing=1.1)
+
     # ---- marks shared by the panels
     for ax in (ax1, ax2, ax3):
-        ax.axvspan(d0 - 0.5, d0 + 0.5, color='0.6', alpha=0.15, lw=0)
+        ax.axvspan(d0 - 0.5, d0 + 0.5, color='0.6', alpha=0.15, lw=0, zorder=1)
         if exec_day is not None:
             ax.axvline(exec_day, color='0.15', lw=0.9, ls=(0, (4, 3)))
     ax3.text(d0, 2.40, f'$d^* = {d0}$', fontsize=7.8, ha='center', va='center',
