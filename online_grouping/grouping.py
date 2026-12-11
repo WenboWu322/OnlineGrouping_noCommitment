@@ -10,11 +10,10 @@ to intervention dates that have already been announced::
          + eta_stab * sum_{n,t} sigma_nt x_nt            (plan stability)
     with  pi_nt = eta_minus (tau_n^0 - t)  if t <= tau_n^0
                   eta_plus  (t - tau_n^0)  otherwise
-          sigma_nt = |t - a_n| for announced tasks (a_n <= d + L^lock), else 0
+          sigma_nt = |t - a_n| for the date a_n announced for task n
 
-Tasks whose announced date lies within the lock horizon are fixed instead of
-penalised, which is what makes "not re-solving every day" operationally
-meaningful.
+The announced date is only penalised, never imposed: a plan may be rewritten up
+to the day of execution, which is what the daily cycle of the thesis assumes.
 """
 from __future__ import annotations
 
@@ -32,7 +31,6 @@ class WindowSpec:
     domains: dict[str, list[int]]
     tau0: dict[str, int]
     announced: dict[str, int] = field(default_factory=dict)
-    lock_until: int | None = None       # announced dates <= this are frozen
     objective: str = 'M2'               # 'M2' economic, 'M1' cluster count
     # tasks already placed on a day outside this window (rolling horizons can
     # overlap); they consume capacity on that day but are not re-decided here
@@ -40,11 +38,6 @@ class WindowSpec:
 
     def free(self, t: int, cfg) -> int:
         return cfg.scenario.K_clus - self.used.get(t, 0)
-
-    def locked(self) -> dict[str, int]:
-        if self.lock_until is None:
-            return {}
-        return {n: t for n, t in self.announced.items() if t <= self.lock_until}
 
     def penalty(self, n: str, t: int, cfg) -> float:
         ref = self.tau0[n]
@@ -72,10 +65,6 @@ def solve_window(spec: WindowSpec, cfg, solver: str | None = None) -> SolveResul
     for n in spec.tasks:
         if not spec.domains[n]:
             return SolveResult('infeasible', model='pre-check')
-    fixed = spec.locked()
-    for n, t in fixed.items():
-        if t not in spec.domains[n]:
-            return SolveResult('infeasible', model='lock-check')
 
     which = solver or cfg.policy.solver
     if which in ('auto', 'gurobi'):
@@ -121,11 +110,8 @@ def _solve_gurobi(spec: WindowSpec, cfg) -> SolveResult:
     y = {t: m.addVar(vtype=GRB.BINARY, name=f'y_{t}') for t in spec.days}
 
     for n in spec.tasks:
-        if n in spec.locked():
-            m.addConstr(x[(n, spec.locked()[n])] == 1, name=f'lock_{n}')
-        else:
-            m.addConstr(gp.quicksum(x[(n, t)] for t in spec.domains[n]) == 1,
-                        name=f'assign_{n}')
+        m.addConstr(gp.quicksum(x[(n, t)] for t in spec.domains[n]) == 1,
+                    name=f'assign_{n}')
     for t in spec.days:
         col = [x[(n, t)] for n in spec.tasks if t in spec.domains[n]]
         if col:
@@ -196,10 +182,6 @@ def _solve_scipy(spec: WindowSpec, cfg) -> SolveResult:
         obj[len(pairs):] = cfg.scenario.c_set
     elif spec.objective == 'M1':
         obj[len(pairs):] = 1.0
-    fixed = spec.locked()
-    big = 1e6
-    for n, t in fixed.items():
-        obj[pidx[(n, t)]] -= big
 
     rows, lo, hi = [], [], []
     for n in spec.tasks:

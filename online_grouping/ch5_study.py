@@ -302,7 +302,6 @@ def run_strategy(case: StudyCase, strategy: str) -> dict:
             for _ in range(len(selected) + 1):
                 spec = WindowSpec(tasks=[t.ident for t in keep], days=window,
                                   domains=domains, tau0=tau0, announced={},
-                                  lock_until=None,
                                   objective='M1' if strategy == 'M1' else 'M2',
                                   used=dict(occupancy))
                 res = (_m3_window(spec, cfg, case) if strategy == 'M3'

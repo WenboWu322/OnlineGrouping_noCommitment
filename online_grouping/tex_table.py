@@ -26,7 +26,7 @@ POLICY_ROW = {
     'S2_periodic': 'S2 & periodic re-solve, nominal window',
     'S3_event_ch5win': 'S3 & event-triggered, Chapter~5 window',
     'S4_event_riskwin': 'S4 & event-triggered, risk window',
-    'S5_proposed': 'S5 & proposed (risk window + commitments)',
+    'S5_proposed': 'S5 & proposed (risk window + anchoring)',
     'S6_daily': 'S6 & daily re-solve',
     'S7_static': 'S7 & Chapter~5 plan applied offline',
     'O2_offline_clair': 'O2 & offline clairvoyant reference',
@@ -476,8 +476,8 @@ AXIS_LABEL = {
     'jitter8_D': (r'cluster scatter, sd 8 d', 'D_high_cluster'),
     'jitter15_D': (r'cluster scatter, sd 15 d', 'D_high_cluster'),
     'eta20_D': (r'$\eta^{+}=20$ per day of delay', 'D_high_cluster'),
-    'nolock_S5': (r'commitments removed ($L^{\mathrm{lock}}=0$,'
-                  r' $\eta^{\mathrm{stab}}=0$)', 'D_high_cluster'),
+    'noanchor_S5': (r'anchoring removed ($\eta^{\mathrm{stab}}=0$)',
+                    'D_high_cluster'),
 }
 
 

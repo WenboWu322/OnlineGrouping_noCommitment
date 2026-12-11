@@ -69,7 +69,7 @@ class ScenarioConfig:
     c_set: float = 100.0               # setup cost per activated cluster
     eta_minus: float = 5.0             # penalty per day of advancement
     eta_plus: float = 10.0             # penalty per day of delay
-    lead_days: int = 1                 # minimum notice between decision and execution
+    lead_days: int = 0                 # notice between decision and execution; 0 = the same day
 
     # --- degradation (bar/day) ------------------------------------------
     alpha_low: float = 0.001           # low-density scenario range
@@ -132,7 +132,6 @@ class PolicyConfig:
     # --- rolling replanning --------------------------------------------
     replan_max_interval: int = 7       # L^per: force a re-solve at most every N days
     replan_drift_days: int = 3         # re-solve when a reference date drifts by N days
-    lock_days: int = 2                 # L^lock: announced dates frozen within N days
     eta_stab: float = 2.0              # anchoring penalty per announced day moved
     emergency_extra: float = 200.0     # extra cost of an intervention with < lead notice
     risk_margin_days: float = 0.0      # m^risk: re-solve below this day-slack (Ch.6 cond. 4)
@@ -204,14 +203,12 @@ class Config:
             raise ValueError('Filter variances must be positive.')
         if p.alpha_min < 0 or p.alpha_max <= p.alpha_min:
             raise ValueError('Invalid leak-rate guard.')
-        if p.replan_max_interval < 1 or p.lock_days < 0:
+        if p.replan_max_interval < 1:
             raise ValueError('Invalid replanning parameters.')
         if not trigger_names(p.triggers):
             raise ValueError(
                 f"policy.triggers must list at least one of "
                 f"{'/'.join(sorted(TRIGGER_NAMES))}, got {p.triggers!r}.")
-        if p.lock_days > s.L_win:
-            raise ValueError('lock_days must not exceed L_win.')
         if p.solver not in {'auto', 'gurobi', 'scipy'}:
             raise ValueError("solver must be 'auto', 'gurobi' or 'scipy'.")
         if p.time_limit <= 0 or p.mip_gap < 0:
@@ -252,13 +249,13 @@ class Config:
         variants: dict[str, Config] = {}
 
         # Exact Chapter 5 setting: no measurement noise, no missing data, no
-        # shocks, deterministic window, daily re-solve without commitments.
+        # shocks, deterministic window, daily re-solve without anchoring.
         exact5 = Config(
             scenario=replace(s, epsilon=0.5),
             policy=replace(p, sigma_meas=1e-9, quantisation=0.0, p_missing=0.0,
                            shock_rate=0.0, outlier_rate=0.0, q_p=1e-12,
                            q_alpha=1e-12, alpha_prior_sd=1e-9, gate_z=0.0,
-                           jump_z=0.0, lock_days=0, eta_stab=0.0,
+                           jump_z=0.0, eta_stab=0.0,
                            replan_max_interval=1, replan_drift_days=10**6),
             seed=self.seed, days=self.days)
         variants['ch5_exact'] = exact5

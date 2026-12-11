@@ -74,6 +74,7 @@ python3 -m online_grouping.trigger_study --block verify
 python3 -m online_grouping.trigger_study --block ablation --seeds 30
 python3 -m online_grouping.trigger_study --block grid --grid-seeds 20
 python3 -m online_grouping.trigger_study --block robustness --grid-seeds 20
+python3 -m online_grouping.trigger_study --block timing --seeds 30
 python3 -m online_grouping.trigger_study --block trace --grid-seeds 3
 ```
 
@@ -83,12 +84,15 @@ python3 -m online_grouping.trigger_study --block trace --grid-seeds 3
 | `ablation` | what does dropping conditions 1/2/3/5 cost, per scenario family? | `results_triggers/ablation/{rows,summary}.csv` (paired tests of every arm vs `S5_full`) |
 | `grid` | with only two knobs left, what do m^risk and L^per do? | `results_triggers/grid/{rows.csv,grid_summary.csv,json}` |
 | `robustness` | does the reduced set survive worse data? | `results_triggers/robustness/{rows.csv,channel_summary.csv}` |
+| `timing` | what is the same-day cycle of Section 6.4.1 worth, on its own? | `results_triggers/timing{_tag}/{rows.csv,timing_summary.csv,json}` |
 | `trace` | which condition fires on which day, and for which task? | `results_triggers/trace/{decision_days.csv,risk_margin_events.csv}` |
 
 `results_triggers/prechange_reference/` is the frozen reference for `verify`:
 960 runs (4 variants × 30 seeds × 8 policies) produced by the code **before**
 the reduction. It must not be regenerated with the new code, or the check loses
-its meaning.
+its meaning. It predates the daily cycle and the removal of locks as well, so
+`verify` now measures those changes too and is expected to report differences;
+`ablation` and `timing` are the checks to read for the current code.
 
 The analysis of the results is in `docs/triggers_reduction_analysis_zh.md`.
 
@@ -111,6 +115,27 @@ information-value and oracle comparisons only mean something inside one set.
 untouched because their studies call `grouping.solve_window` in `ch5.py` and
 never reach the online controller. Every `rows.csv` now carries a `triggers`
 column, so an artifact states the set it was produced with.
+
+## The daily cycle and the removal of locks (2026-12-11)
+
+Two things changed in the controller itself, and both are behavioural, so every
+number of the Chapter 6 study moves with them:
+
+* **The plan decides and executes on the same day.** `scenario.lead_days` is 0:
+  the morning of day $d$ propagates the filters by the time update, decides, and
+  the work placed on day $d$ is carried out that day, before the record of day
+  $d$ is applied. `--block timing` isolates this: the same code and seeds with a
+  one-day actuation lag and without one, paired per seed.
+* **Nothing is locked.** `policy.lock_days`, `WindowSpec.lock_until` and the
+  lock constraints of the grouping model are gone. Stability of the announced
+  dates is bought with the anchoring term $\eta^{\mathrm{stab}}$ and the trigger
+  conditions only. The sensitivity arm is now `noanchor_S5` (anchoring off).
+
+`docs/daily_cycle_and_no_locks_2026-12-11_zh.md` explains the information
+convention, why the record of a day is still taken after that day's work (the
+exposure measures keep the Chapter 5 convention), and what `verify` means now
+that these changes are in: the frozen reference predates them, so the
+equivalence check describes the trigger reduction only.
 
 ## Operating point of the thesis study
 

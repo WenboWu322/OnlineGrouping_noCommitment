@@ -17,7 +17,8 @@ LaTeX source.
 | `online_grouping/process.py` | local-linear-trend propagation, closed-form $h$-step mean/variance, risk-adjusted crossing times |
 | `online_grouping/filter.py` | recursive filter, robust event classification (reset / shock / outlier), covariance inflation |
 | `online_grouping/scenarios.py` | world generator, seeded shocks, missing-data and outlier channels, realised (truth) plan |
-| `online_grouping/grouping.py` | window grouping MILP of Chapter 5 (Models 1 and 2), commitments and locks, greedy fallback |
+| `online_grouping/grouping.py` | window grouping MILP of Chapter 5 (Models 1 and 2), anchoring of announced dates, greedy fallback |
+| `online_grouping/controller.py` | rolling campaign: daily cycle of Section 6.4.1 (morning time update -> trigger -> solve -> dispatch of the current day), trigger conditions, fallbacks |
 | `online_grouping/controller.py` | rolling loop: observe, filter, create tasks, trigger, solve, commit, execute |
 | `online_grouping/policies.py` | the compared strategies S1–S7, O1, O2 |
 | `online_grouping/metrics.py` | cost and safety metrics, calibration (PICP), paired Wilcoxon statistics, regret |

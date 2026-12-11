@@ -2,9 +2,13 @@
 
 One loop implements every strategy of the computational study; the strategies
 differ only by the switches collected in :class:`Strategy`.  The loop is
-information-causal: at day ``d`` the controller knows the observation of day
-``d`` and nothing later, and it may only assign work from day ``d + lead_days``
-onwards.
+information-causal and follows the daily cycle of the thesis: in the morning of
+day ``d`` the state is propagated by the time update to ``d``, the tasks and the
+plan are brought up to date with the records through day ``d - 1``, and a task
+may be placed on day ``d`` itself (``lead_days = 0``, Section 6.4.2).  The day is
+then carried out, and the record of day ``d`` is applied to the filter when it
+arrives, so the decision of a day never sees the consequences of the work it
+orders.
 """
 from __future__ import annotations
 
@@ -28,7 +32,7 @@ class Strategy:
     grouping: str = 'M2'          # 'M1' | 'M2' | 'none' (dispatch per task)
     replan: str = 'event'         # 'none' | 'periodic' | 'event' | 'daily'
     window: str = 'risk'          # 'risk' (chance constraint) | 'nominal' (Ch.5)
-    stability: bool = True        # anchoring + date lock
+    stability: bool = True        # anchoring of announced dates
     detect: bool = True           # robust update and event handling
     clairvoyant: bool = False     # perfect physical knowledge (oracle)
     creation: str = 'proactive'   # 'proactive' (forecast horizon) | 'reactive' (alarm)
@@ -148,9 +152,10 @@ class PerfectForecaster(Forecaster):
         st = self.sim.state[pmec]
         p, alpha = st.pressure, st.alpha
         out = []
-        for h in range(0, max_lead + 1):
+        steps = max_lead + self._shift(day)
+        for h in range(0, steps + 1):
             if h:
-                d = day + h
+                d = self.sim.day + h
                 p -= alpha
                 for sm, mult in self.world.shocks_on(d):
                     if sm == pmec:
@@ -158,12 +163,24 @@ class PerfectForecaster(Forecaster):
             out.append(p)
         return out
 
+    def _shift(self, day: int) -> int:
+        """Steps between the state the simulator holds and the query day.
+
+        The clairvoyant arm reads the true state, which belongs to the last day
+        the simulator has stepped: on the morning of day ``d`` that is day
+        ``d - 1``.  Leads in this interface are counted from the query day, as
+        they are for the filtered arm whose state has been propagated to that
+        day, so the path has to start that many steps ahead.
+        """
+        return max(day - self.sim.day, 0)
+
     def crossing_reference(self, pmec, day):
         s = self.cfg.scenario
         path = self._path(pmec, day, max(s.T - day, 0))
-        for h, p in enumerate(path):
+        for i, p in enumerate(path):
             if p <= s.p_ref:
-                return day + h
+                # index i is the end of the day sim.day + i
+                return self.sim.day + i
         return None
 
     def deadline_lead(self, pmec, day, kappa):
@@ -171,7 +188,10 @@ class PerfectForecaster(Forecaster):
         st = self.sim.state[pmec]
         if st.alpha <= 0:
             return None
-        return int(np.floor((st.pressure - s.p_min) / st.alpha))
+        steps = int(np.floor((st.pressure - s.p_min) / st.alpha))
+        # the caller adds the result to ``day``, so it is expressed as a lead
+        # from the query day, not from the day the state belongs to
+        return max(steps - self._shift(day), 0)
 
     def horizon_entry(self, pmec, day, lead_end, kappa):
         s = self.cfg.scenario
@@ -182,7 +202,10 @@ class PerfectForecaster(Forecaster):
         return float(self.sim.state[pmec].alpha)
 
     def pressure_hat(self, pmec):
-        return float(self.sim.state[pmec].pressure)
+        st = self.sim.state[pmec]
+        # one day of degradation when the state is still the previous day's, so
+        # that both arms answer with the pressure of the query day
+        return float(st.pressure - st.alpha * (1 if self.sim.stepped else 0))
 
 
 # ----------------------------------------------------------------------
@@ -240,6 +263,10 @@ class OnlineRunner:
         self.res.triggers_effective = ','.join(self._triggers())
         self.FORECAST_LEADS = (1, 5, 10, 20, 40, 60)
         self.last_solve_day: int | None = None
+        # The opening record (day 0) is a measurement of the fleet, not a
+        # decision day of the daily cycle: nothing can be carried out on it,
+        # because the campaign has to be seen before it can be planned.
+        self.dispatch0 = 1
         self.trace = set(trace or ())
         self._plan_day_of: dict[str, int] = {}
         self.first_execution_of_task: dict[str, tuple[int, int]] = {}
@@ -248,20 +275,34 @@ class OnlineRunner:
     def run(self) -> RunResult:
         s = self.cfg.scenario
         for day in range(s.T + 1):
-            if day > 0:
-                # interventions decided earlier are carried out at the start of the day
-                due = {t.pmec for t in self.pending.values()
-                       if t.status == 'pending' and t.assigned == day}
-                self._execute(day, due)
-                self.sim.step(day, due)
-                self._known_interventions(day, due)
+            if day == 0:
+                # the campaign opens on its first record: the filters take it
+                # before any decision, so that the plan of the first day is
+                # formed from the state of the fleet and not from nothing
+                obs = self.sim.observe(day)
+                self._update_filters(day, obs)
+                self._log_forecasts(day)
+                self.sim.log(day)
+                self._refresh_tasks(day)
+                self._plan(day)
+                continue
+            # morning: the state is propagated to the current day by the time
+            # update alone, so the decision of the day rests on the records of
+            # the days before it and on the interventions they carried
+            self._advance_filters(day)
+            self._log_forecasts(day)
+            self._refresh_tasks(day)
+            self._plan(day)
+            # the day is carried out: what the plan puts on this day is done on
+            # this day, and the day's record then updates the filter
+            due = {t.pmec for t in self.pending.values()
+                   if t.status == 'pending' and t.assigned == day}
+            self._execute(day, due)
+            self.sim.step(day, due)
+            self._known_interventions(day, due)
             obs = self.sim.observe(day)
             self._update_filters(day, obs)
-            self._log_forecasts(day)
             self.sim.log(day)
-            self._refresh_tasks(day)
-            if day < s.T:
-                self._plan(day)
         self._finalise()
         self.res.truth_log = self.sim.truth_log
         self.res.event_log = [dict(pmec=m, day=d, event=e)
@@ -290,6 +331,19 @@ class OnlineRunner:
     def last_planned_day(self, day: int, task: PendingTask) -> int:
         """Decision day that produced the executed assignment (for notice time)."""
         return self._plan_day_of.get(task.task_id, day)
+
+    def _advance_filters(self, day: int) -> None:
+        """Propagate every filter to the current day without observations.
+
+        This is the prediction the morning decision is taken from: the state is
+        at the current day, the record of the day has not arrived, and the
+        uncertainty has grown by the time update.  The record is applied later
+        by :meth:`_update_filters`, which finds the state already here.
+        """
+        if self.strategy.clairvoyant:
+            return
+        for f in self.filters.values():
+            f.advance_to(day)
 
     # ------------------------------------------------------------------
     def _update_filters(self, day: int, obs: dict[str, float | None]) -> None:
@@ -354,12 +408,6 @@ class OnlineRunner:
     # ------------------------------------------------------------------
     # task lifecycle
     # ------------------------------------------------------------------
-    def _window(self, day: int) -> list[int]:
-        s = self.cfg.scenario
-        if self.strategy.replan == 'none':
-            return list(range(day + self.lead, s.T + 1))
-        return list(range(day + self.lead,
-                          min(day + self.lead + s.L_win - 1, s.T) + 1))
 
     def _in_horizon(self, pmec: str, day: int) -> bool:
         """Risk-adjusted horizon entry (Chapter 6 replacement of the Chapter 5
@@ -513,10 +561,14 @@ class OnlineRunner:
         s = self.cfg.scenario
         pending = [t for t in self.pending.values() if t.status == 'pending']
         if self.strategy.replan == 'none':
-            window = list(range(day + self.lead, s.T + 1))
+            window = list(range(self._open_day(day), s.T + 1))
         else:
-            window = list(range(day + self.lead,
-                                min(day + self.lead + s.L_win - 1, s.T) + 1))
+            lo = self._open_day(day)
+            window = list(range(lo, min(lo + s.L_win - 1, s.T) + 1))
+        if not window:
+            # the actuation lead leaves no day inside the horizon: there is
+            # nothing this decision could place, so there is nothing to solve
+            return
         active, deferred, overdue, notes = self._partition(day, pending, window)
         for note in notes:
             self.res.fallback_log.append(dict(day=day, **note))
@@ -603,7 +655,9 @@ class OnlineRunner:
         that no emergency work is hidden from the accounting.
         """
         s = self.cfg.scenario
-        horizon = list(range(day + 1, s.T + 1))
+        # the earliest day the work can be carried out is the decision day
+        # itself: a fallback is ordered in the morning and executed the same day
+        horizon = list(range(self._open_day(day), s.T + 1))
         days = self._feasible(task, day, horizon)
         if not days:
             days = [d for d in horizon if task.tau0 is None
@@ -731,10 +785,19 @@ class OnlineRunner:
             reasons.append('margin')
         return list(dict.fromkeys(reasons))
 
+    def _open_day(self, day: int) -> int:
+        """First day on which a decision taken on ``day`` can be carried out.
+
+        The daily cycle decides in the morning and executes the same day, so the
+        earliest open day is ``day`` plus the actuation lead; the opening record
+        is excepted (``dispatch0``).
+        """
+        return max(day + self.lead, self.dispatch0)
+
     def _window(self, day: int) -> list[int]:
         s = self.cfg.scenario
-        return list(range(day + self.lead,
-                          min(day + self.lead + s.L_win - 1, s.T) + 1))
+        lo = self._open_day(day)
+        return list(range(lo, min(lo + s.L_win - 1, s.T) + 1))
 
     # ------------------------------------------------------------------
     def _partition(self, day: int, pending: list[PendingTask],
@@ -766,28 +829,22 @@ class OnlineRunner:
                 active.append(t)
         return active, deferred, overdue, notes
 
-    def _feasible(self, task: PendingTask, day: int, window: list[int]) -> list[int]:
-        s = self.cfg.scenario
-        lo = None if task.tau0 is None else task.tau0 - s.delta_adv
-        hi = task.deadline
-        return [d for d in window if (lo is None or d >= lo) and (hi is None or d <= hi)]
 
     def _build(self, day: int, active: list[PendingTask],
                window: list[int]) -> WindowSpec:
         """Window sub-problem in Chapter 5 notation.
 
-        Tasks already announced for the near term are date-locked (soft
-        stability in the objective plus hard locks inside the lock horizon).  A
-        commitment whose announced day has ceased to be admissible is released
-        rather than made infeasible: the release is recorded, charged through
-        the shift and stability terms, and appears in the plan-change metric.
+        Announced dates enter through the anchoring term only: a plan may be
+        rewritten up to the day of execution, so nothing is frozen.  When the
+        announced day is no longer admissible the anchoring is simply dropped,
+        the event is recorded, and it shows up in the plan-change metric.
         """
         s = self.cfg.scenario
         domains = {t.task_id: self._feasible(t, day, window) for t in active}
         announced: dict[str, int] = {}
-        # the anchoring term and the date locks belong to the same commitment
-        # mechanism: a baseline without commitments must not carry either, or
-        # the ablation S3 -> S4 -> S5 no longer isolates them
+        # the anchoring term is the commitment mechanism: a baseline without
+        # commitments must not carry it, or the ablation S3 -> S4 -> S5 no
+        # longer isolates it
         for t in (active if self.strategy.stability else []):
             if t.announced is None:
                 continue
@@ -803,8 +860,6 @@ class OnlineRunner:
                           tau0={t.task_id: (t.tau0 if t.tau0 is not None else window[0])
                                 for t in active},
                           announced=announced,
-                          lock_until=(day + self.cfg.policy.lock_days
-                                      if self.strategy.stability else None),
                           objective=(self.strategy.grouping
                                      if self.strategy.grouping in ('M1', 'M2')
                                      else 'M2'))

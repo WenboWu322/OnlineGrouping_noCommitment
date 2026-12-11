@@ -13,7 +13,7 @@ process     predictive pressure moments, threshold crossing day, risk-adjusted
             deadline and admissible day set (Chapter 5 limit preserved)
 filter      local-linear-trend Kalman filter with robust update and event flags
 scenarios   synthetic truth process, observation channel and shock injection
-grouping    window-level grouping MILP (M1 / M2 + commitment/stability)
+grouping    window-level grouping MILP (M1 / M2 + anchoring of announced dates)
 controller  daily information loop, re-solve triggers, execution bookkeeping
 policies    strategy definitions compared in the chapter
 metrics     Chapter 5 indicators plus safety, stability, calibration and regret

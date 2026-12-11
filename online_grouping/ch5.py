@@ -212,7 +212,7 @@ def run_ch5(inst: Ch5Instance, solver: str = 'auto'):
                 t.safe = d_safe
             spec = WindowSpec(tasks=[t.ident for t in selected], days=window,
                               domains=domains, tau0=tau0, announced={},
-                              lock_until=None, objective='M1')
+                              objective='M1')
             res = solve_window(spec, cfg)
             rec.status, rec.objective = res.status, res.objective
             rec.tasks = [t.ident for t in selected]

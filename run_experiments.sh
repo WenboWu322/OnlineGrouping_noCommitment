@@ -42,7 +42,7 @@ declare -A SWEEPS=(
   [adv6_D]='--variants D_high_cluster --set scenario.delta_adv=6'
   [win20_D]='--variants D_high_cluster --set scenario.L_win=20'
   [cap5_D]='--variants D_high_cluster --set scenario.K_clus=5'
-  [nolock_S5]='--variants D_high_cluster --set policy.lock_days=0 policy.eta_stab=0.0'
+  [noanchor_S5]='--variants D_high_cluster --set policy.eta_stab=0.0'
   [cap3_D]='--variants D_high_cluster --set scenario.K_clus=3'
   [jitter8_D]='--variants D_high_cluster --set scenario.cluster_jitter=8.0'
   [jitter15_D]='--variants D_high_cluster --set scenario.cluster_jitter=15.0'

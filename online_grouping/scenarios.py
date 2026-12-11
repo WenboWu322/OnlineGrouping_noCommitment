@@ -187,6 +187,10 @@ class Simulator:
         self.observed: dict[str, float | None] = {}
         self.truth_log: list[dict] = []
         self.day = 0
+        # the initial state is a measurement of the fleet, not the end of a
+        # stepped day: the clairvoyant arm needs this to keep its leads aligned
+        # with the filtered arm, which is propagated by a morning time update
+        self.stepped = False
 
     # ------------------------------------------------------------------
     def observe(self, day: int) -> dict[str, float | None]:
@@ -222,6 +226,7 @@ class Simulator:
             st.cycle += 1
             st.alpha = self.world.alpha(pmec, st.cycle)
         self.day = day
+        self.stepped = True
 
     # ------------------------------------------------------------------
     def log(self, day: int) -> None:

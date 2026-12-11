@@ -326,13 +326,13 @@ def latex_channel_table(tag: str, seeds: int) -> str:
     return '\n'.join(tex) + '\n'
 
 
-def trigger_figure() -> 'Path | None':
+def trigger_figure(tag: str = '') -> 'Path | None':
     """Cost and alarm exposure against the two remaining parameters."""
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
 
-    rows = _rows(OUT / 'grid' / 'rows.csv')
+    rows = _rows(OUT / f'grid{tag}' / 'rows.csv')
     if not rows:
         return None
     grouped: dict[tuple, list[dict]] = {}
@@ -408,7 +408,7 @@ def latex_main(argv: list[str] | None = None) -> None:
     (tex / 'tab_ch6_triggers.tex').write_text(latex_trigger_table(args.tag, args.seeds))
     (tex / 'tab_ch6_channels.tex').write_text(
         latex_channel_table(args.tag, args.channel_seeds))
-    fig = trigger_figure()
+    fig = trigger_figure(args.tag)
     print(f'wrote {tex}/tab_ch6_triggers.tex, tab_ch6_channels.tex'
           + (f', {fig}' if fig else ''))
 

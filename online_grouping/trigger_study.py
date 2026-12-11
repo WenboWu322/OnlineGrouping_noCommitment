@@ -199,6 +199,91 @@ def _add_pairwise(rows: list[dict], summary: list[dict], versus: str) -> None:
 
 
 # ----------------------------------------------------------------------
+# ----------------------------------------------------------------------
+def block_timing(seeds: int, jobs: int) -> dict:
+    """Isolate the daily cycle of Section 6.4.2 from every other change.
+
+    The only thing that moves is the actuation lag.  The same code, the same
+    seeds and the same operating point are run once with ``lead_days = 1``,
+    which is the cycle that decided on one day for the next, and once with
+    ``lead_days = 0``, the cycle of the thesis, which decides and executes on
+    the same day.  The paired difference per variant says what that timing
+    costs and what it buys, independently of the trigger set and of the
+    anchoring.
+    """
+    from dataclasses import replace
+    rows = []
+    for lag in (0, 1):
+        for vname, sc in VARIANTS.items():
+            tag = f'{vname}__lag{lag}'
+            rows += run_matrix({tag: replace(sc, lead_days=lag)},
+                               range(1, seeds + 1), [REDUCED], jobs,
+                               policy_cfg=_policy())
+    out = _dir('timing')
+    out.mkdir(parents=True, exist_ok=True)
+    _dump(out / 'rows.csv', rows)
+    _write_timing_summary(out)
+    print(f'[timing] {len(rows)} runs -> {out}', flush=True)
+    return dict(runs=len(rows), out=str(out))
+
+
+def block_timing_report() -> dict:
+    """Re-aggregate the actuation-lag comparison from the rows already stored."""
+    out = _dir('timing')
+    rows = _read(out / 'rows.csv')
+    agg = _write_timing_summary(out)
+    for e in agg:
+        print(f"{e['variant']:<16} "
+              + ' '.join(f"{k.split('_delta')[0]}: same day {e[k + '_same_day']:.1f} "
+                         f"vs one-day lag {e[k + '_lag_one_day']:.1f} "
+                         f"(delta {e[k + '_delta']:+.1f})"
+                         for k in ('total_cost', 'below_ref_days', 'plan_changes')
+                         if e.get(k + '_delta') is not None), flush=True)
+    return dict(runs=len(rows), out=str(out), summary=agg)
+
+
+def _write_timing_summary(out: Path) -> list[dict]:
+    agg = _aggregate_timing(_read(out / 'rows.csv'))
+    _dump(out / 'timing_summary.csv', agg)
+    (out / 'timing_summary.json').write_text(json.dumps(agg, indent=1))
+    return agg
+
+
+TIMING_METRICS = ('total_cost', 'below_ref_days', 'below_min_days',
+                  'plan_changes', 'solver_calls', 'interventions',
+                  'emergency', 'max_shift')
+
+
+def _aggregate_timing(rows: list[dict]) -> list[dict]:
+    """Paired comparison of the two actuation lags, per variant."""
+    import re
+    num = _num
+    grp: dict[tuple[str, int], dict[int, dict]] = {}
+    for r in rows:
+        m = re.match(r'(.*)__lag(\d)$', r['variant'])
+        if not m:
+            continue
+        v, lag = m.groups()
+        grp.setdefault((v, int(lag)), {})[r['seed']] = r
+    out = []
+    for v in sorted({k[0] for k in grp}):
+        same, late = grp.get((v, 0), {}), grp.get((v, 1), {})
+        seeds = sorted(set(same) & set(late))
+        if not seeds:
+            continue
+        e = dict(variant=v, n_seeds=len(seeds))
+        for k in TIMING_METRICS:
+            a = [x for x in (num(same[s], k) for s in seeds) if x is not None]
+            b = [x for x in (num(late[s], k) for s in seeds) if x is not None]
+            e[f'{k}_same_day'] = float(np.mean(a)) if a else None
+            e[f'{k}_lag_one_day'] = float(np.mean(b)) if b else None
+            e[f'{k}_delta'] = (float(np.mean(a)) - float(np.mean(b))
+                               if a and b else None)
+        out.append(e)
+    return out
+
+
+# ----------------------------------------------------------------------
 def block_grid(seeds: int, jobs: int, variants=('D_high_cluster',
                                                 'A_low_uniform')) -> dict:
     rows = []
@@ -351,6 +436,23 @@ def block_trace(seeds: int, jobs: int, variants=('A_low_uniform', 'D_high_cluste
 
 
 # ----------------------------------------------------------------------
+def _read(path: Path) -> list[dict]:
+    """Rows stored by :func:`_dump`, as they were written (strings)."""
+    with path.open() as fh:
+        return list(csv.DictReader(fh))
+
+
+def _num(row: dict, key: str) -> float | None:
+    """Stored value as a number, or ``None`` when absent or not numeric."""
+    v = row.get(key)
+    if v in (None, '', 'None'):
+        return None
+    try:
+        return float(v)
+    except ValueError:
+        return None
+
+
 def _dump(path: Path, records: list[dict]) -> None:
     keys: list[str] = []
     for r in records:
@@ -374,7 +476,7 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--block', default='all',
                     choices=['all', 'verify', 'verify-report', 'ablation', 'grid',
-                             'robustness', 'trace'])
+                             'robustness', 'trace', 'timing', 'timing-report'])
     ap.add_argument('--seeds', type=int, default=30)
     ap.add_argument('--grid-seeds', type=int, default=20)
     ap.add_argument('--jobs', type=int, default=16)
@@ -392,6 +494,9 @@ def main(argv: list[str] | None = None) -> None:
         if args.L_per is not None:
             _OP['replan_max_interval'] = args.L_per
         _TAG = args.tag
+    if args.block == 'timing-report':
+        print(json.dumps(block_timing_report(), indent=1))
+        return
     if args.block == 'verify-report':
         print(json.dumps(block_verify_report(), indent=1))
         return
@@ -403,6 +508,8 @@ def main(argv: list[str] | None = None) -> None:
         report['ablation'] = block_ablation(args.seeds, args.jobs)
     if args.block in ('all', 'grid'):
         report['grid'] = block_grid(args.grid_seeds, args.jobs)
+    if args.block == 'timing':
+        report['timing'] = block_timing(args.seeds, args.jobs)
     if args.block in ('all', 'robustness'):
         report['robustness'] = block_robustness(args.grid_seeds, args.jobs)
     if args.block in ('all', 'trace'):

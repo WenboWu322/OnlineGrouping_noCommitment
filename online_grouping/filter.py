@@ -80,9 +80,16 @@ class TrendFilter:
 
     # ------------------------------------------------------------------
     def update(self, day: int, y: float | None) -> FilterOutput:
-        """Incorporate the observation of ``day`` (``None`` = missing record)."""
-        if day <= self.last_day:
-            raise ValueError(f'day {day} is not after {self.last_day}')
+        """Incorporate the observation of ``day`` (``None`` = missing record).
+
+        ``advance_to`` may already have propagated the state to ``day``: the
+        online loop does that in the morning, before the decision of the day,
+        and the record is applied to the state it finds there.  A call with
+        ``day == last_day`` therefore corrects in place, and only a call that
+        goes back in time is an error.
+        """
+        if day < self.last_day:
+            raise ValueError(f'day {day} is before {self.last_day}')
         if self.mean is None:
             if y is None:
                 self.last_day = day
