@@ -3,6 +3,7 @@
  "L_per": 5,
  "L_win": 10,
  "T": 180,
+ "candidate_day": 37,
  "capture_day": 42,
  "changes": [
   {
@@ -172,6 +173,7 @@
   "sigma_measurement": 0.008
  },
  "notice_days": null,
+ "opened_day": 39,
  "p_hat_at_exec": 3.200996836523153,
  "p_plan": 3.0,
  "p_ref": 3.2,

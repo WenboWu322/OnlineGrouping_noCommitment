@@ -384,7 +384,7 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
     ymin = min(s.p_min, np.nanmin(rec_y)) - 0.012
     ymax = max(np.nanmax(rec_y), np.nanmax(est) + 2 * np.nanmax(sdv))
     ax1.set_ylim(ymin, ymax + 0.012)
-    ax1.set_ylabel('pressure (bar)', fontsize=8.5)
+    ax1.set_ylabel('pressure (bar)', fontsize=8.5, labelpad=2)
     ax1.tick_params(labelsize=8)
     # the legend is written once, at the end, from what the panel drew before
     # the shading of the window and the decision day were laid down
@@ -403,7 +403,7 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
                float(np.nanmax(est - truth + 2 * sdv)),
                -float(np.nanmin(est - truth - 2 * sdv)), 1e-3)
     ax2.set_ylim(-1.15 * span, 1.15 * span)
-    ax2.set_ylabel('deviation\n(bar)', fontsize=8)
+    ax2.set_ylabel('deviation\n(bar)', fontsize=8, labelpad=2)
     ax2.tick_params(labelsize=8)
     ax2.legend(loc='upper left', fontsize=6.9, framealpha=0.94, ncol=2,
                borderpad=0.35, handlelength=1.6, columnspacing=1.0)
@@ -500,7 +500,10 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
             ax.axvline(exec_day, color='0.15', lw=0.9, ls=(0, (4, 3)))
     ax3.text(d0, 2.40, f'$d^* = {d0}$', fontsize=7.8, ha='center', va='center',
              color='0.25')
-    fig.align_ylabels((ax1, ax2, ax3))
+    # The two ylabels are placed against their own tick labels rather than
+    # aligned with each other: the deviation panel has wider tick labels than the
+    # pressure panel, and aligning the two pulls the pressure label away from the
+    # figures it belongs to.
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_pdf, bbox_inches='tight')
     plt.close(fig)
@@ -557,6 +560,14 @@ def facts(cfg, hist, pred, pmec, window) -> dict:
         p_ref=s.p_ref, p_plan=s.p_min, epsilon=s.epsilon,
         delta_adv=s.delta_adv, delta_delay=s.delta_delay, K_clus=s.K_clus,
         pmec=pmec,
+        # A compartment becomes a candidate, that is, acquires a predicted
+        # reference date, before its task is opened: while that date still lies
+        # beyond the window the candidate is added and withdrawn again each day.
+        # The chapter speaks of the day the task is opened, so the two are named
+        # apart here rather than sharing one ambiguous name.
+        candidate_day=life[0]['day'] if life else None,
+        opened_day=next((m['created_day'] for m in hist['mates']
+                         if m['pmec'] == pmec), None),
         created_day=life[0]['day'] if life else None,
         first_plan_day=next((t['day'] for t in rows if t['plan_after'] is not None),
                             None),
@@ -699,9 +710,10 @@ def main() -> None:
     print('records in view: %d days, %d missing; mean |record - pressure| = %s bar, '
           'max %s bar' % (f['noise']['n_days'], f['noise']['n_missing'],
                           f['noise']['mean_abs_dev'], f['noise']['max_abs_dev']))
-    print('\nkey days: task created %s, capture day d* = %s, executed %s '
-          '(with %d others)' % (f['created_day'], cap_day, f['exec_day'],
-                                len(f['cluster']) - 1))
+    print('\nkey days: candidate from day %s, task opened day %s, capture day '
+          'd* = %s, executed day %s (with %d others)'
+          % (f['candidate_day'], f['opened_day'], cap_day, f['exec_day'],
+             len(f['cluster']) - 1))
     print('changes:', [(c['day'], c['old'], c['new']) for c in f['changes']])
     print('solves while the task was open:', f['solve_days_while_task'])
     print('reasons:', f['reasons_while_task'])
