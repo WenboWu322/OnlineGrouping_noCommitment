@@ -24,6 +24,11 @@
 #
 set -euo pipefail
 cd "$(dirname "$0")"
+# Several plans of the window problem cost the same, and which one comes back
+# depends on the order the tasks happen to be held in, which follows the
+# interpreter's string hash.  Fixing the hash seed makes a run repeatable; the
+# aggregate results do not depend on it.
+export PYTHONHASHSEED=0
 JOBS=${JOBS:-8}
 SEEDS=${SEEDS:-30}
 SWEEP_SEEDS=${SWEEP_SEEDS:-20}

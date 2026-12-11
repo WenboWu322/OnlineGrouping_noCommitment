@@ -214,3 +214,32 @@ runs.
 * `results_triggers/` is deliberately not wired into `sync_thesis_assets.sh`:
   the objects above are committed as generated files, so the thesis does not
   depend on a run of this repository.
+
+## The worked example of Section 6.6.5
+
+```bash
+python3 -m online_grouping.worked_example --variant D_high_cluster --seed 3 \
+        --out results_triggers/example
+```
+
+Draws `fig_ch6_example.pdf` (the figure the chapter includes as
+Figure~6.3 of Section 6.6.5), together with `example_trace.csv`,
+`example_events.csv` and `example_facts.json`.  The module runs the proposed
+method once at the operating point above, chooses the compartment from the run
+(it prefers a task whose date was moved by a solution the risk-margin condition
+brought on, and among those the one that ended in the largest mobilisation), and
+plots the simulated pressure, the filtered estimate with its interval, the
+prediction of the chosen decision day, the corridor of admissible days, every
+date the task was given and the day it was carried out.  Nothing is typed into
+the figure: the text quoted in the chapter comes from `example_facts.json`.
+
+Two things make it repeatable, and neither is a property of the study:
+
+* several assignments of the window problem cost the same, and the one that
+  comes back depends on the order the tasks are held in, which follows the
+  interpreter's string hash.  `run_experiments.sh` exports `PYTHONHASHSEED=0`,
+  and the module restarts itself once with that seed if it is not already set.
+  Left alone, repeated runs give the same cost and the same counts, but not the
+  same pairing of task to day -- which is all a figure that names a day rests on.
+* `policy.solver_threads` (0 = solver's choice) is set to 1 for the figure.
+  `_build` also lists the tasks of the window problem in a fixed order.

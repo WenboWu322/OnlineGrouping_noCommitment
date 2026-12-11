@@ -855,10 +855,16 @@ class OnlineRunner:
                                                   task_id=t.task_id,
                                                   reason='commitment_released',
                                                   announced=t.announced))
-        return WindowSpec(tasks=[t.task_id for t in active], days=window,
+        # The task order is fixed here rather than left to the order in which
+        # the pending tasks happen to be held: the window problem has several
+        # assignments of equal cost, and the solver returns the first one its
+        # search meets, so an artifact that names the day a task was put on has
+        # to be built from a model of fixed shape.
+        ordered = sorted(active, key=lambda t: t.task_id)
+        return WindowSpec(tasks=[t.task_id for t in ordered], days=window,
                           domains=domains,
                           tau0={t.task_id: (t.tau0 if t.tau0 is not None else window[0])
-                                for t in active},
+                                for t in ordered},
                           announced=announced,
                           objective=(self.strategy.grouping
                                      if self.strategy.grouping in ('M1', 'M2')

@@ -155,6 +155,12 @@ class PolicyConfig:
     solver: str = 'auto'               # auto | gurobi | scipy
     time_limit: float = 60.0
     mip_gap: float = 1e-4
+    # Threads of the MIP solver.  0 leaves the choice to the solver.  Several
+    # assignments of the window problem are equally good, and a multi-threaded
+    # search does not always return the same one of them, so an artifact that
+    # names the day a task was put on (the worked example of Section 6.4.5)
+    # fixes this to 1: single-threaded, the search is repeatable.
+    solver_threads: int = 0
 
 
 @dataclass(frozen=True)

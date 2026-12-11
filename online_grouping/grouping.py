@@ -105,6 +105,8 @@ def _solve_gurobi(spec: WindowSpec, cfg) -> SolveResult:
     m.params.OutputFlag = 0
     m.params.TimeLimit = cfg.policy.time_limit
     m.params.MIPGap = cfg.policy.mip_gap
+    if cfg.policy.solver_threads > 0:
+        m.params.Threads = cfg.policy.solver_threads
     x = {(n, t): m.addVar(vtype=GRB.BINARY, name=f'x_{n}_{t}')
          for n in spec.tasks for t in spec.domains[n]}
     y = {t: m.addVar(vtype=GRB.BINARY, name=f'y_{t}') for t in spec.days}
