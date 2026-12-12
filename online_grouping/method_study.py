@@ -275,6 +275,81 @@ def figure_method(agg: dict, costs: dict, out: Path) -> None:
     plt.close(fig)
 
 
+def figure_panels(agg: dict, costs: dict, out_dir: Path) -> None:
+    """The three panels of the study figure, as three separate files.
+
+    Square canvases and large letters, so that each one can be typeset on its
+    own; the keys are inside the axes because there is room for them again.
+    """
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
+    ins = list('ABCD')
+    x = np.arange(len(ins))
+    size = (3.4, 2.8)
+    lbl, tick, key = 10.0, 9.0, 8.5
+
+    def style(ax):
+        ax.tick_params(labelsize=tick)
+        ax.grid(axis='y', color='0.88', lw=0.6, zorder=0)
+        for spine in ('top', 'right'):
+            ax.spines[spine].set_visible(False)
+        ax.set_xticks(x)
+        ax.set_xticklabels(ins)
+        ax.set_xlabel('instance', fontsize=lbl)
+
+    # (a) the solutions and who asked for them
+    fig, ax = plt.subplots(figsize=size)
+    lo = [agg[i]['solves_interval']['mean'] for i in ins]
+    ma = [agg[i]['solves_margin']['mean'] for i in ins]
+    bo = [agg[i]['solves_both']['mean'] for i in ins]
+    ax.bar(x, lo, 0.6, color='0.72', label='interval condition only', zorder=3)
+    ax.bar(x, ma, 0.6, bottom=lo, color='0.22', label='margin condition only', zorder=3)
+    ax.bar(x, bo, 0.6, bottom=np.array(lo) + np.array(ma), color='C0',
+           label='both conditions', zorder=3)
+    ax.set_ylabel(r'window problems solved $N^{\mathrm{slv}}$', fontsize=lbl)
+    ax.legend(fontsize=key, frameon=False, loc='lower left', ncol=1,
+              bbox_to_anchor=(0.0, 1.0, 1.0, 0.16))
+    style(ax)
+    fig.tight_layout()
+    fig.savefig(out_dir / 'fig_ch6_panel_solves.pdf', bbox_inches='tight')
+    plt.close(fig)
+
+    # (b) how often the crews go out, and with how many tasks
+    fig, ax = plt.subplots(figsize=size)
+    disp = [agg[i]['dispatches']['mean'] for i in ins]
+    ax.bar(x, disp, 0.6, color='0.72', zorder=3)
+    for xi, val, i in zip(x, disp, ins):
+        ax.text(xi, val * 1.03, r'$%.1f$' % agg[i]['tasks_per_dispatch']['mean'],
+                ha='center', va='bottom', fontsize=key, color='C0')
+    ax.set_ylabel(r'mobilizations $n_b$', fontsize=lbl)
+    ax.set_ylim(0, max(disp) * 1.20)
+    ax.text(0.97, 0.05, 'blue: tasks per mobilization '
+            r'$n^{\mathrm{srv}}/n_b$', transform=ax.transAxes, fontsize=key,
+            color='C0', va='bottom', ha='right')
+    style(ax)
+    fig.tight_layout()
+    fig.savefig(out_dir / 'fig_ch6_panel_consolidation.pdf', bbox_inches='tight')
+    plt.close(fig)
+
+    # (c) every run of the instance, not only their mean
+    fig, ax = plt.subplots(figsize=size)
+    for k, i in enumerate(ins):
+        vals = costs[i]
+        ax.plot(np.full(len(vals), k), vals, 'o', ms=4, color='0.55', zorder=3)
+        ax.plot([k - 0.28, k + 0.28], [agg[i]['total_cost']['mean']] * 2, '-',
+                color='C0', lw=2.0, zorder=4)
+    ax.set_yscale('log')
+    ax.set_ylabel(r'total cost $C^{\mathrm{tot}}$', fontsize=lbl)
+    ax.text(0.03, 0.05, 'each dot a run, blue the mean', transform=ax.transAxes,
+            fontsize=key, color='C0', va='bottom')
+    style(ax)
+    fig.tight_layout()
+    fig.savefig(out_dir / 'fig_ch6_panel_cost.pdf', bbox_inches='tight')
+    plt.close(fig)
+
+
 def figure_predictive(agg: dict, out: Path, epsilon: float) -> None:
     import matplotlib
     matplotlib.use('Agg')
@@ -315,6 +390,9 @@ def main() -> None:
                     help='run the alternative method that softens date changes by '
                          'penalising dates the plan has already given out. The '
                          'method the chapter describes does not do this')
+    ap.add_argument('--panels', action='store_true',
+                    help='also write the three panels as separate figures, each '
+                         'sized to be typeset on its own')
     ap.add_argument('--force', action='store_true',
                     help='recompute even when an existing runs.csv has the right '
                          'number of rows')
@@ -358,6 +436,8 @@ def main() -> None:
     tables.mkdir(parents=True, exist_ok=True)
     figures.mkdir(parents=True, exist_ok=True)
     n_seeds = len({int(r['seed']) for r in runs})
+    if args.panels:
+        figure_panels(agg, costs, figures if write_artifacts else Path('.'))
     if write_artifacts:
         (tables / 'tab_ch6_method.tex').write_text(table(agg, n_seeds))
         figure_method(agg, costs, figures / 'fig_ch6_method.pdf')
