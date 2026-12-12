@@ -55,6 +55,11 @@ done
 if [ -f results_triggers/figures/fig_ch6_triggers.pdf ]; then
   cp -v results_triggers/figures/fig_ch6_triggers.pdf "$THESIS/Thesis/figures/"
 fi
+# The worked example of Section 6.6.5, written by online_grouping/worked_example.py.
+# The chapter quotes its days, so the figure and the text move together or not at all.
+if [ -f results_triggers/example/fig_ch6_example.pdf ]; then
+  cp -v results_triggers/example/fig_ch6_example.pdf "$THESIS/Thesis/figures/"
+fi
 if [ -f results/main/summary.csv ]; then
   cp -v results/main/summary.csv "$THESIS/Thesis/tables/ch6_summary_main.csv"
 fi

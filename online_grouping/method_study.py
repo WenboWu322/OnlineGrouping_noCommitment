@@ -42,7 +42,7 @@ from .policies import strategies
 # the margin condition acts two days before a limit, the interval condition after
 # five days.  These are not the module defaults, so the study asks for them.
 RISK_MARGIN_DAYS = 2.0
-MAX_INTERVAL_DAYS = 5
+MAX_INTERVAL_DAYS = 7
 
 POLICY = 'S5_proposed'
 VARIANT_ORDER = ('A_low_uniform', 'B_low_cluster', 'C_high_uniform',
@@ -54,7 +54,12 @@ LEADS = (1, 5, 10, 20, 40, 60)
 
 def policy_config(eta_stab: float | None = None) -> PolicyConfig:
     pol = dict(risk_margin_days=RISK_MARGIN_DAYS,
-               replan_max_interval=MAX_INTERVAL_DAYS)
+               replan_max_interval=MAX_INTERVAL_DAYS,
+               # A multi-threaded search breaks ties differently from run to run,
+               # and a different optimal assignment shifts the triggers of the days
+               # that follow.  One thread is what makes the committed artifacts and
+               # the worked example of Section 6.6.5 the same run.
+               solver_threads=1)
     if eta_stab is not None:
         pol['eta_stab'] = eta_stab
     return PolicyConfig(**pol)
@@ -325,9 +330,6 @@ def figure_panels(agg: dict, costs: dict, out_dir: Path) -> None:
                 ha='center', va='bottom', fontsize=key, color='C0')
     ax.set_ylabel(r'mobilizations $n_b$', fontsize=lbl)
     ax.set_ylim(0, max(disp) * 1.20)
-    ax.text(0.97, 0.05, 'blue: tasks per mobilization '
-            r'$n^{\mathrm{srv}}/n_b$', transform=ax.transAxes, fontsize=key,
-            color='C0', va='bottom', ha='right')
     style(ax)
     fig.tight_layout()
     fig.savefig(out_dir / 'fig_ch6_panel_consolidation.pdf', bbox_inches='tight')
@@ -342,8 +344,6 @@ def figure_panels(agg: dict, costs: dict, out_dir: Path) -> None:
                 color='C0', lw=2.0, zorder=4)
     ax.set_yscale('log')
     ax.set_ylabel(r'total cost $C^{\mathrm{tot}}$', fontsize=lbl)
-    ax.text(0.03, 0.05, 'each dot a run, blue the mean', transform=ax.transAxes,
-            fontsize=key, color='C0', va='bottom')
     style(ax)
     fig.tight_layout()
     fig.savefig(out_dir / 'fig_ch6_panel_cost.pdf', bbox_inches='tight')

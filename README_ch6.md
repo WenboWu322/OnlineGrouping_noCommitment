@@ -150,32 +150,45 @@ sitting.
 
 `python -m online_grouping.method_study` runs `S5_proposed` over the four
 instances and thirty seeds at the operating point the chapter states
-(`m^risk = 2` days, `L^per = 5` days, which the module asks for explicitly rather
+(`m^risk = 2` days, `L^per = 7` days, which the module asks for explicitly rather
 than relying on the module defaults), and writes
 
     results_method/runs.csv                 one row per run
     Thesis/tables/tab_ch6_method.tex        the measures, one column per instance
     Thesis/figures/fig_ch6_method.pdf       solves by condition, consolidation, spread over seeds
+    Thesis/figures/fig_ch6_panel_{solves,consolidation,cost}.pdf
+                                            the same three, as square figures for separate typesetting
     Thesis/figures/fig_ch6_predictive.pdf   coverage of the bound, error of the alarm date
 
-The run for `D_high_cluster`, seed 3 reproduces the worked example exactly (cost
-2805, 51 solves, 21 mobilisations), which is how the figure in §6.6.5 and the
-study in §6.7 are known to be the same procedure at the same parameters.  The
-policy comparison lives on in `matrix_report.py` and `trigger_interplay.py`.
+The study pins `policy.solver_threads = 1`.  A threaded search breaks ties
+differently from run to run, and a different optimal assignment shifts the triggers
+of the days that follow, so the committed artifacts are only reproducible with one
+thread.  With that pinned, the run for `D_high_cluster`, seed 3 reproduces the
+worked example exactly (cost 3030, 33 solves, 22 mobilisations, 51 days below the
+alarm), which is how the figure in §6.6.5 and the study in §6.7 are known to be the
+same procedure at the same parameters.  The policy comparison lives on in
+`matrix_report.py` and `trigger_interplay.py`.
+
+### The interval condition on its own
+
+`python -m online_grouping.interval_sweep` moves `L^per` alone over
+`3, 5, 7, 10, 14` days, thirty seeds and the four instances, and writes
+`results_interval/sweep.csv`.  The exposure is flat across the sensible range of
+the parameter and the effort is not, which is the fact the choice of seven days in
+§6.6.1 rests on.
 
 ### The anchoring weight, and an alternative arm
 
-The study runs with `policy.eta_stab` as it stands in `PolicyConfig` (2 per day),
-which is the configuration the numbers of §6.7 come from. The soft protection of
-announced dates is not described in the chapter, so the arm without it is kept
-one command away:
+The method does not anchor announced dates: `S5_proposed` runs with
+`policy.stability` off, which is the configuration the numbers of §6.7 come from,
+and `S5_full` pins it on to keep the pre-reduction configuration reproducible.  The
+arm with anchoring is one command away:
 
     PYTHONHASHSEED=0 python3 -m online_grouping.method_study \
         --eta-stab 0 --out results_method_noanchor --tables none
 
 On the four instances the two arms agree to about one per cent on cost, on
 mobilisations and on exposure, and differ on one measure: dates moved per run,
-which is a third to a half higher without the term (33→39, 33→41, 97→126,
-69→101). The worked example of §6.6.5 is more sensitive than the averages,
-because its story is one date being moved once; `worked_example._build` takes
-`eta_stab` for the same reason.
+which is a third to a half higher without the term.  The worked example of §6.6.5
+is more sensitive than the averages, because its story is one date being moved
+once; `worked_example._build` takes `eta_stab` for the same reason.

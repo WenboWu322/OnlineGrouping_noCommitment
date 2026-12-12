@@ -99,7 +99,7 @@ class _Recorder(OnlineRunner):
 # is single-threaded here: the window problem has several equally good
 # assignments, and the figure and the text name the one that was chosen.
 M_RISK = 2.0
-L_PER = 5
+L_PER = 7
 
 
 def _build(variant: str, seed: int, m_risk: float = M_RISK, L_per: int = L_PER,
