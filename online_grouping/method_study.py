@@ -159,8 +159,8 @@ COLUMNS = (
     (r'$n_b\,c^{\mathrm{set}}$', 'setups', 'setup_cost', 0),
     (r'$\Phi^{\mathrm{pen}}$', 'shift penalty', 'shift_penalty', 0),
     (r'$n^{\mathrm{srv}}$', 'refilling tasks served', 'tasks', 1),
-    (r'$n_b$', 'mobilisations', 'dispatches', 1),
-    (r'$n^{\mathrm{srv}}/n_b$', 'tasks per mobilisation', 'tasks_per_dispatch', 2),
+    (r'$n_b$', 'mobilizations', 'dispatches', 1),
+    (r'$n^{\mathrm{srv}}/n_b$', 'tasks per mobilization', 'tasks_per_dispatch', 2),
     (r'$A^{\mathrm{ref}}$', 'PMEC-days below the alarm', 'below_ref_days', 1),
     (r'$A^{\mathrm{floor}}$', 'PMEC-days below the floor', 'below_min_days', 2),
     (r'$N^{\mathrm{slv}}$', 'window problems solved', 'solves', 1),
@@ -174,7 +174,7 @@ def table(agg: dict, n_seeds: int) -> str:
             r' of every instance. $C^{\mathrm{tot}}$ is the total cost, made up'
             r' of the setups $n_b\,c^{\mathrm{set}}$ and the shift penalty'
             r' $\Phi^{\mathrm{pen}}$; $n^{\mathrm{srv}}$ is the number of'
-            r' refilling tasks served, $n_b$ the mobilisations that carried them'
+            r' refilling tasks served, $n_b$ the mobilizations that carried them'
             r' and $n^{\mathrm{srv}}/n_b$ the number of tasks travelling'
             r' together; $A^{\mathrm{ref}}$ and'
             r' $A^{\mathrm{floor}}$ are the \ac{PMEC}-days below the refilling'
@@ -232,15 +232,15 @@ def figure_method(agg: dict, costs: dict, out: Path) -> None:
                        fontsize=FS_LABEL)
     keys0 = axes[0].get_legend_handles_labels()
 
-    # (b) consolidation: mobilisations, and how many tasks travel together
+    # (b) consolidation: mobilizations, and how many tasks travel together
     axb = axes[1]
     axb.bar(x, [agg[i]['dispatches']['mean'] for i in ins], 0.62, color='0.72',
-            label='mobilisations $n_b$', zorder=3)
-    axb.set_ylabel('mobilisations $n_b$', fontsize=FS_LABEL)
+            label='mobilizations $n_b$', zorder=3)
+    axb.set_ylabel('mobilizations $n_b$', fontsize=FS_LABEL)
     axr = axb.twinx()
     axr.plot(x, [agg[i]['tasks_per_dispatch']['mean'] for i in ins], 'o', ms=6,
-             color='C0', label='tasks per mobilisation $n^{\\mathrm{srv}}/n_b$')
-    axr.set_ylabel(r'tasks per mobilisation $n^{\mathrm{srv}}/n_b$',
+             color='C0', label='tasks per mobilization $n^{\\mathrm{srv}}/n_b$')
+    axr.set_ylabel(r'tasks per mobilization $n^{\mathrm{srv}}/n_b$',
                    fontsize=FS_LABEL, color='C0')
     axr.tick_params(labelsize=FS_TICK, colors='C0')
     axr.set_ylim(0, max(agg[i]['tasks_per_dispatch']['mean'] for i in ins) * 1.35)
@@ -369,7 +369,7 @@ def main() -> None:
               f'{a["shift_penalty"]["mean"]:.0f}, premium '
               f'{a["emergency_cost"]["mean"]:.1f}); tasks '
               f'{a["tasks"]["mean"]:.1f} on {a["dispatches"]["mean"]:.1f} '
-              f'mobilisations ({a["tasks_per_dispatch"]["mean"]:.1f} together), '
+              f'mobilizations ({a["tasks_per_dispatch"]["mean"]:.1f} together), '
               f'{a["tasks_alone"]["mean"]:.1f} travelled alone; days below alarm '
               f'{a["below_ref_days"]["mean"]:.1f} (max seed '
               f'{a["below_ref_days"]["hi"]:.0f}), below floor '
