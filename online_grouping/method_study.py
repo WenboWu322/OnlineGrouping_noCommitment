@@ -52,14 +52,18 @@ INSTANCE = {'A_low_uniform': 'A', 'B_low_cluster': 'B',
 LEADS = (1, 5, 10, 20, 40, 60)
 
 
-def policy_config() -> PolicyConfig:
-    return PolicyConfig(risk_margin_days=RISK_MARGIN_DAYS,
-                        replan_max_interval=MAX_INTERVAL_DAYS)
+def policy_config(eta_stab: float | None = None) -> PolicyConfig:
+    pol = dict(risk_margin_days=RISK_MARGIN_DAYS,
+               replan_max_interval=MAX_INTERVAL_DAYS)
+    if eta_stab is not None:
+        pol['eta_stab'] = eta_stab
+    return PolicyConfig(**pol)
 
 
 def run_one(args):
-    variant, seed = args
-    cfg = Config(scenario=VARIANTS[variant], policy=policy_config(), seed=seed)
+    variant, seed, eta_stab = args
+    cfg = Config(scenario=VARIANTS[variant], policy=policy_config(eta_stab),
+                 seed=seed)
     strategy = next(s for s in strategies() if s.name == POLICY)
     started = time.perf_counter()
     res = OnlineRunner(cfg, World(cfg), strategy).run()
@@ -191,6 +195,21 @@ def table(agg: dict, n_seeds: int) -> str:
     return '\n'.join(head + body + tail) + '\n'
 
 
+# The chapter prints these figures at the text width.  A wide canvas with small
+# letters is unreadable at that size, so the canvas is close to the printed width
+# and the letters are sized to survive almost no downscaling.
+FIG_W, FIG_H = 7.2, 3.0
+FS_LABEL, FS_TICK, FS_KEY = 9.5, 9.0, 8.0
+
+
+def _style(ax, ygrid: bool = True) -> None:
+    ax.tick_params(labelsize=FS_TICK)
+    if ygrid:
+        ax.grid(axis='y', color='0.88', lw=0.6, zorder=0)
+    for spine in ('top', 'right'):
+        ax.spines[spine].set_visible(False)
+
+
 def figure_method(agg: dict, costs: dict, out: Path) -> None:
     import matplotlib
     matplotlib.use('Agg')
@@ -198,7 +217,7 @@ def figure_method(agg: dict, costs: dict, out: Path) -> None:
 
     ins = list('ABCD')
     x = np.arange(len(ins))
-    fig, axes = plt.subplots(1, 3, figsize=(11.0, 2.9))
+    fig, axes = plt.subplots(1, 3, figsize=(FIG_W, FIG_H))
 
     # (a) how the solutions are brought on
     lo = [agg[i]['solves_interval']['mean'] for i in ins]
@@ -209,26 +228,25 @@ def figure_method(agg: dict, costs: dict, out: Path) -> None:
                 label='margin condition only', zorder=3)
     axes[0].bar(x, bo, 0.62, bottom=np.array(lo) + np.array(ma), color='C0',
                 label='both conditions', zorder=3)
-    axes[0].set_ylabel('window problems solved $N^{\\mathrm{slv}}$', fontsize=8)
-    axes[0].legend(fontsize=6.8, frameon=False, loc='lower left',
-                   bbox_to_anchor=(0.0, 1.0, 1.0, 0.14), ncol=3)
+    axes[0].set_ylabel('window problems solved $N^{\\mathrm{slv}}$',
+                       fontsize=FS_LABEL)
+    keys0 = axes[0].get_legend_handles_labels()
 
     # (b) consolidation: mobilisations, and how many tasks travel together
     axb = axes[1]
     axb.bar(x, [agg[i]['dispatches']['mean'] for i in ins], 0.62, color='0.72',
             label='mobilisations $n_b$', zorder=3)
-    axb.set_ylabel('mobilisations $n_b$', fontsize=8)
+    axb.set_ylabel('mobilisations $n_b$', fontsize=FS_LABEL)
     axr = axb.twinx()
     axr.plot(x, [agg[i]['tasks_per_dispatch']['mean'] for i in ins], 'o', ms=6,
              color='C0', label='tasks per mobilisation $n^{\\mathrm{srv}}/n_b$')
-    axr.set_ylabel('tasks per mobilisation '
-                   r'$n^{\mathrm{srv}}/n_b$', fontsize=8, color='C0')
-    axr.tick_params(labelsize=8, colors='C0')
+    axr.set_ylabel(r'tasks per mobilisation $n^{\mathrm{srv}}/n_b$',
+                   fontsize=FS_LABEL, color='C0')
+    axr.tick_params(labelsize=FS_TICK, colors='C0')
     axr.set_ylim(0, max(agg[i]['tasks_per_dispatch']['mean'] for i in ins) * 1.35)
     h1, l1 = axb.get_legend_handles_labels()
     h2, l2 = axr.get_legend_handles_labels()
-    axb.legend(h1 + h2, l1 + l2, fontsize=6.8, frameon=False, loc='lower left',
-               bbox_to_anchor=(0.0, 1.0, 1.0, 0.14), ncol=2)
+    keys1 = (h1 + h2, l1 + l2)
 
     # (c) the spread over the seeds, not only their mean
     axc = axes[2]
@@ -238,17 +256,19 @@ def figure_method(agg: dict, costs: dict, out: Path) -> None:
         axc.plot([k - 0.3, k + 0.3], [agg[i]['total_cost']['mean']] * 2, '-',
                  color='C0', lw=1.8, zorder=4)
     axc.set_yscale('log')
-    axc.set_ylabel(r'total cost $C^{\mathrm{tot}}$', fontsize=8)
+    axc.set_ylabel(r'total cost $C^{\mathrm{tot}}$', fontsize=FS_LABEL)
 
     for ax in (axes[0], axes[1], axes[2]):
         ax.set_xticks(x)
         ax.set_xticklabels(ins)
-        ax.tick_params(labelsize=8)
-        ax.grid(axis='y', color='0.88', lw=0.6, zorder=0)
-        for spine in ('top', 'right'):
-            ax.spines[spine].set_visible(False)
+        _style(ax)
     axes[1].spines['right'].set_visible(True)
-    fig.tight_layout()
+    fig.legend(keys0[0] + keys1[0], keys0[1] + keys1[1], fontsize=FS_KEY,
+               frameon=False, loc='lower center', ncol=3,
+               bbox_to_anchor=(0.5, -0.01))
+    # the panels are close to one another: three columns that only touch the
+    # page edge by their labels read as three unrelated figures
+    fig.tight_layout(w_pad=1.0, rect=(0, 0.07, 1, 1))
     fig.savefig(out, bbox_inches='tight')
     plt.close(fig)
 
@@ -258,31 +278,28 @@ def figure_predictive(agg: dict, out: Path, epsilon: float) -> None:
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.4, 2.7))
+    fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.8))
     shades = {'A': '0.25', 'B': '0.45', 'C': '0.65', 'D': '0.85'}
     for i in 'ABCD':
         axes[0].plot(LEADS, [agg[i][f'picp_{epsilon}_lead{h}']['mean'] for h in LEADS],
-                     'o-', ms=4, lw=1.2, color=shades[i], label=f'instance {i}')
-    axes[0].axhline(epsilon, color='C0', lw=1.2,
+                     'o-', ms=4.5, lw=1.3, color=shades[i], label=f'instance {i}')
+    axes[0].axhline(epsilon, color='C0', lw=1.3,
                     label=r'stated tolerance $\varepsilon$')
     axes[0].set_xscale('log')
     axes[0].set_xticks(LEADS)
-    axes[0].set_xticklabels(LEADS, fontsize=7)
-    axes[0].set_xlabel('lead time $h$, days', fontsize=8)
-    axes[0].set_ylabel(r'share of forecasts below $\lambda_i(h)$', fontsize=8)
-    axes[0].legend(fontsize=6.8, frameon=False)
+    axes[0].set_xticklabels(LEADS, fontsize=FS_TICK)
+    axes[0].set_xlabel('lead time $h$, days', fontsize=FS_LABEL)
+    axes[0].set_ylabel(r'share of forecasts below $\lambda_i(h)$', fontsize=FS_LABEL)
+    axes[0].legend(fontsize=FS_KEY, frameon=False)
 
     axes[1].bar(list('ABCD'), [agg[i]['mae_reference']['mean'] for i in 'ABCD'],
                 0.55, color=[shades[i] for i in 'ABCD'], zorder=3)
     axes[1].set_ylabel(r'mean $\left| \widehat{\tau}_n^0-\tau_n^{0,\mathrm{real}} \right|$'
-                       r' (days)', fontsize=8)
-    axes[1].set_xlabel('instance', fontsize=8)
+                       r' (days)', fontsize=FS_LABEL)
+    axes[1].set_xlabel('instance', fontsize=FS_LABEL)
     for ax in axes:
-        ax.tick_params(labelsize=8)
-        ax.grid(axis='y', color='0.88', lw=0.6, zorder=0)
-        for spine in ('top', 'right'):
-            ax.spines[spine].set_visible(False)
-    fig.tight_layout()
+        _style(ax)
+    fig.tight_layout(w_pad=1.2)
     fig.savefig(out, bbox_inches='tight')
     plt.close(fig)
 
@@ -292,6 +309,9 @@ def main() -> None:
     ap.add_argument('--seeds', type=int, default=30)
     ap.add_argument('--jobs', type=int, default=8)
     ap.add_argument('--out', default='results_method')
+    ap.add_argument('--eta-stab', type=float, default=None,
+                    help='override the anchoring weight; the study default is the '
+                         'one in PolicyConfig')
     ap.add_argument('--tables', default='../thesis-overleaf/Thesis/tables')
     ap.add_argument('--figures', default='../thesis-overleaf/Thesis/figures')
     args = ap.parse_args()
@@ -299,7 +319,7 @@ def main() -> None:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     path = out / 'runs.csv'
-    jobs = [(v, s) for v in VARIANT_ORDER for s in range(args.seeds)]
+    jobs = [(v, s, args.eta_stab) for v in VARIANT_ORDER for s in range(args.seeds)]
     if path.exists():
         runs = read(path)
         if len(runs) == len(jobs):
@@ -326,13 +346,18 @@ def main() -> None:
     costs = {i: sorted(r['total_cost'] for r in runs if INSTANCE[r['variant']] == i)
              for i in 'ABCD'}
 
-    tables, figures = Path(args.tables), Path(args.figures)
+    write_artifacts = args.tables != 'none'
+    if write_artifacts:
+        tables, figures = Path(args.tables), Path(args.figures)
+        tables.mkdir(parents=True, exist_ok=True)
+        figures.mkdir(parents=True, exist_ok=True)
     tables.mkdir(parents=True, exist_ok=True)
     figures.mkdir(parents=True, exist_ok=True)
     n_seeds = len({int(r['seed']) for r in runs})
-    (tables / 'tab_ch6_method.tex').write_text(table(agg, n_seeds))
-    figure_method(agg, costs, figures / 'fig_ch6_method.pdf')
-    figure_predictive(agg, figures / 'fig_ch6_predictive.pdf', eps)
+    if write_artifacts:
+        (tables / 'tab_ch6_method.tex').write_text(table(agg, n_seeds))
+        figure_method(agg, costs, figures / 'fig_ch6_method.pdf')
+        figure_predictive(agg, figures / 'fig_ch6_predictive.pdf', eps)
 
     print()
     print('values the text refers to:')

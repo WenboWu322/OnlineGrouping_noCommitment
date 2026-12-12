@@ -102,9 +102,11 @@ M_RISK = 2.0
 L_PER = 5
 
 
-def _build(variant: str, seed: int, m_risk: float = M_RISK, L_per: int = L_PER):
+def _build(variant: str, seed: int, m_risk: float = M_RISK, L_per: int = L_PER,
+           eta_stab: float | None = None):
+    kw = {} if eta_stab is None else {'eta_stab': eta_stab}
     pol = PolicyConfig(risk_margin_days=m_risk, replan_max_interval=L_per,
-                       solver_threads=1)
+                       solver_threads=1, **kw)
     cfg = Config(scenario=VARIANTS[variant], policy=pol, seed=seed)
     strategy = next(s for s in by_name([POLICY]))
     return cfg, strategy

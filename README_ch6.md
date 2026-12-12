@@ -162,3 +162,20 @@ The run for `D_high_cluster`, seed 3 reproduces the worked example exactly (cost
 2805, 51 solves, 21 mobilisations), which is how the figure in §6.6.5 and the
 study in §6.7 are known to be the same procedure at the same parameters.  The
 policy comparison lives on in `matrix_report.py` and `trigger_interplay.py`.
+
+### The anchoring weight, and an alternative arm
+
+The study runs with `policy.eta_stab` as it stands in `PolicyConfig` (2 per day),
+which is the configuration the numbers of §6.7 come from. The soft protection of
+announced dates is not described in the chapter, so the arm without it is kept
+one command away:
+
+    PYTHONHASHSEED=0 python3 -m online_grouping.method_study \
+        --eta-stab 0 --out results_method_noanchor --tables none
+
+On the four instances the two arms agree to about one per cent on cost, on
+mobilisations and on exposure, and differ on one measure: dates moved per run,
+which is a third to a half higher without the term (33→39, 33→41, 97→126,
+69→101). The worked example of §6.6.5 is more sensitive than the averages,
+because its story is one date being moved once; `worked_example._build` takes
+`eta_stab` for the same reason.
