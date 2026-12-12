@@ -61,10 +61,12 @@ def policy_config(eta_stab: float | None = None) -> PolicyConfig:
 
 
 def run_one(args):
-    variant, seed, eta_stab = args
-    cfg = Config(scenario=VARIANTS[variant], policy=policy_config(eta_stab),
-                 seed=seed)
+    from dataclasses import replace
+    variant, seed, anchored = args
+    cfg = Config(scenario=VARIANTS[variant], policy=policy_config(), seed=seed)
     strategy = next(s for s in strategies() if s.name == POLICY)
+    if anchored:
+        strategy = replace(strategy, name=POLICY + '+anchored', stability=True)
     started = time.perf_counter()
     res = OnlineRunner(cfg, World(cfg), strategy).run()
     c = dict(res.cost, wall_seconds=time.perf_counter() - started,
@@ -198,7 +200,7 @@ def table(agg: dict, n_seeds: int) -> str:
 # The chapter prints these figures at the text width.  A wide canvas with small
 # letters is unreadable at that size, so the canvas is close to the printed width
 # and the letters are sized to survive almost no downscaling.
-FIG_W, FIG_H = 7.2, 3.0
+FIG_W, FIG_H = 6.2, 3.0
 FS_LABEL, FS_TICK, FS_KEY = 9.5, 9.0, 8.0
 
 
@@ -232,21 +234,18 @@ def figure_method(agg: dict, costs: dict, out: Path) -> None:
                        fontsize=FS_LABEL)
     keys0 = axes[0].get_legend_handles_labels()
 
-    # (b) consolidation: mobilizations, and how many tasks travel together
+    # (b) consolidation: how often the crews go out. The number of tasks they
+    # take with them is written above the bar rather than on a second axis,
+    # which crowded out the third panel
     axb = axes[1]
-    axb.bar(x, [agg[i]['dispatches']['mean'] for i in ins], 0.62, color='0.72',
-            label='mobilizations $n_b$', zorder=3)
+    disp = [agg[i]['dispatches']['mean'] for i in ins]
+    axb.bar(x, disp, 0.62, color='0.72', label='mobilizations $n_b$', zorder=3)
+    for k, (xi, val) in enumerate(zip(x, disp)):
+        axb.text(xi, val * 1.03, r'%.1f' % agg[ins[k]]['tasks_per_dispatch']['mean'],
+                 ha='center', va='bottom', fontsize=FS_KEY, color='C0')
     axb.set_ylabel('mobilizations $n_b$', fontsize=FS_LABEL)
-    axr = axb.twinx()
-    axr.plot(x, [agg[i]['tasks_per_dispatch']['mean'] for i in ins], 'o', ms=6,
-             color='C0', label='tasks per mobilization $n^{\\mathrm{srv}}/n_b$')
-    axr.set_ylabel(r'tasks per mobilization $n^{\mathrm{srv}}/n_b$',
-                   fontsize=FS_LABEL, color='C0')
-    axr.tick_params(labelsize=FS_TICK, colors='C0')
-    axr.set_ylim(0, max(agg[i]['tasks_per_dispatch']['mean'] for i in ins) * 1.35)
-    h1, l1 = axb.get_legend_handles_labels()
-    h2, l2 = axr.get_legend_handles_labels()
-    keys1 = (h1 + h2, l1 + l2)
+    axb.set_ylim(0, max(disp) * 1.18)
+    keys1 = axb.get_legend_handles_labels()
 
     # (c) the spread over the seeds, not only their mean
     axc = axes[2]
@@ -268,7 +267,10 @@ def figure_method(agg: dict, costs: dict, out: Path) -> None:
                bbox_to_anchor=(0.5, -0.01))
     # the panels are close to one another: three columns that only touch the
     # page edge by their labels read as three unrelated figures
-    fig.tight_layout(w_pad=1.0, rect=(0, 0.07, 1, 1))
+    # one call decides the geometry: subplots_adjust after tight_layout pushes
+    # the axis labels inside their panels. The canvas is narrow so that the
+    # columns are not spread across the whole page.
+    fig.tight_layout(w_pad=1.8, rect=(0, 0.07, 1, 1))
     fig.savefig(out, bbox_inches='tight')
     plt.close(fig)
 
@@ -309,9 +311,13 @@ def main() -> None:
     ap.add_argument('--seeds', type=int, default=30)
     ap.add_argument('--jobs', type=int, default=8)
     ap.add_argument('--out', default='results_method')
-    ap.add_argument('--eta-stab', type=float, default=None,
-                    help='override the anchoring weight; the study default is the '
-                         'one in PolicyConfig')
+    ap.add_argument('--anchored', action='store_true',
+                    help='run the alternative method that softens date changes by '
+                         'penalising dates the plan has already given out. The '
+                         'method the chapter describes does not do this')
+    ap.add_argument('--force', action='store_true',
+                    help='recompute even when an existing runs.csv has the right '
+                         'number of rows')
     ap.add_argument('--tables', default='../thesis-overleaf/Thesis/tables')
     ap.add_argument('--figures', default='../thesis-overleaf/Thesis/figures')
     args = ap.parse_args()
@@ -319,15 +325,13 @@ def main() -> None:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     path = out / 'runs.csv'
-    jobs = [(v, s, args.eta_stab) for v in VARIANT_ORDER for s in range(args.seeds)]
-    if path.exists():
-        runs = read(path)
-        if len(runs) == len(jobs):
-            print(f'reusing {path} ({len(runs)} runs)')
-        else:
-            runs = []
-    else:
-        runs = []
+    jobs = [(v, s, args.anchored) for v in VARIANT_ORDER for s in range(args.seeds)]
+    runs = []
+    if path.exists() and not args.force:
+        cached = read(path)
+        if len(cached) == len(jobs):
+            print(f'reusing {path} ({len(cached)} runs; --force to recompute)')
+            runs = cached
     if not runs:
         with ProcessPoolExecutor(max_workers=args.jobs) as pool:
             for k, row in enumerate(pool.map(run_one, jobs), 1):

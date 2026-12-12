@@ -7,7 +7,8 @@ S1           reactive, no grouping (alarm-triggered, one trip per task)
 S2           grouping, periodic re-solve, Chapter 5 window
 S3           grouping, event-triggered, Chapter 5 window
 S4           grouping, event-triggered, chance-constrained window
-S5           S4 + plan-stability anchoring  (the proposed method)
+S5           the proposed method: risk window, the two trigger conditions,
+             no protection of announced dates
 S6           S5 with daily re-solve (upper bound on adaptivity)
 S7           static plan, never re-optimised (open-loop Chapter 5 usage)
 O1           clairvoyant online re-planning (regret reference)
@@ -20,7 +21,8 @@ argument vary that set and are not (yet) part of the thesis tables:
 
 ===================  ==================================================
 S5_full              the configuration used before the reduction: all of
-                     initial, unassigned, overdue, margin and drift
+                     initial, unassigned, overdue, margin and drift, and with
+                     the anchoring the method has since dropped
 S5_margin_only       condition 4 alone
 S5_periodic_only     condition 6 alone
 ===================  ==================================================
@@ -32,8 +34,13 @@ from .controller import Strategy
 # Chapter 5 window parameters used by the "nominal" window family.
 _NOMINAL = dict(window='nominal', stability=False, detect=True)
 _RISK = dict(window='risk', stability=False, detect=True)
-# The trigger arms share everything with S5 except the trigger set.
-_PROPOSED = dict(grouping='M2', window='risk', stability=True)
+# The method the chapter describes does not protect announced dates: a planned
+# date is worth keeping only for what the grouping itself pays for it, so no
+# anchoring term is added to the window problem.  ``stability`` is kept as a flag
+# because the alternative is still there in the code, and ``S5_full`` below pins
+# it, being the frozen pre-reduction configuration that the old results
+# reproduce.
+_PROPOSED = dict(grouping='M2', window='risk', stability=False)
 
 # Trigger set used by the study before Section 6.4.3 was reduced.  Kept so the
 # committed results stay reproducible: S5_full reproduces the old S5 exactly
@@ -58,7 +65,9 @@ def strategies() -> list[Strategy]:
         Strategy('O1_oracle', replan='event', window='risk',
                  stability=True, clairvoyant=True),
         # --- trigger-set arms (Section 6.4.3 reduction) ----------------
-        Strategy('S5_full', replan='event', triggers=TRIGGERS_FULL, **_PROPOSED),
+        Strategy('S5_full', replan='event', triggers=TRIGGERS_FULL,
+                 stability=True, **{k: v for k, v in _PROPOSED.items()
+                                    if k != 'stability'}),
         Strategy('S5_margin_only', replan='event', triggers='margin', **_PROPOSED),
         Strategy('S5_periodic_only', replan='event', triggers='periodic',
                  **_PROPOSED),

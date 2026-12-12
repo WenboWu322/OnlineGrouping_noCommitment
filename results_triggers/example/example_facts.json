@@ -3,250 +3,189 @@
  "L_per": 5,
  "L_win": 10,
  "T": 180,
- "candidate_day": 37,
- "capture_day": 42,
+ "candidate_day": 64,
+ "capture_day": 71,
  "changes": [
   {
-   "day": 42,
-   "new": 48,
-   "old": 46
-  },
-  {
-   "day": 92,
-   "new": 98,
-   "old": 96
-  },
-  {
-   "day": 93,
-   "new": 96,
-   "old": 98
-  },
-  {
-   "day": 141,
-   "new": 144,
-   "old": 143
+   "day": 71,
+   "new": 74,
+   "old": 75
   }
  ],
  "cluster": [
-  "PMEC_010",
-  "PMEC_012",
-  "PMEC_017",
-  "PMEC_027",
-  "PMEC_028",
-  "PMEC_029"
+  "PMEC_003",
+  "PMEC_005",
+  "PMEC_011",
+  "PMEC_016",
+  "PMEC_019",
+  "PMEC_021",
+  "PMEC_022",
+  "PMEC_024",
+  "PMEC_026"
  ],
  "cluster_detail": [
   {
-   "created_day": 38,
-   "notice": 0,
-   "pmec": "PMEC_017",
-   "reference_hat": 48
+   "created_day": 62,
+   "notice": 3,
+   "pmec": "PMEC_011",
+   "reference_hat": 71
   },
   {
-   "created_day": 39,
-   "notice": 0,
-   "pmec": "PMEC_010",
-   "reference_hat": 49
+   "created_day": 65,
+   "notice": 3,
+   "pmec": "PMEC_022",
+   "reference_hat": 74
   },
   {
-   "created_day": 40,
-   "notice": 0,
-   "pmec": "PMEC_028",
-   "reference_hat": 48
+   "created_day": 66,
+   "notice": 3,
+   "pmec": "PMEC_003",
+   "reference_hat": 74
   },
   {
-   "created_day": 40,
-   "notice": 0,
-   "pmec": "PMEC_029",
-   "reference_hat": 48
+   "created_day": 66,
+   "notice": 3,
+   "pmec": "PMEC_019",
+   "reference_hat": 74
   },
   {
-   "created_day": 41,
-   "notice": 0,
-   "pmec": "PMEC_012",
-   "reference_hat": 50
+   "created_day": 67,
+   "notice": 3,
+   "pmec": "PMEC_005",
+   "reference_hat": 77
   },
   {
-   "created_day": 42,
-   "notice": 0,
-   "pmec": "PMEC_027",
-   "reference_hat": 51
+   "created_day": 67,
+   "notice": 3,
+   "pmec": "PMEC_026",
+   "reference_hat": 76
+  },
+  {
+   "created_day": 68,
+   "notice": 3,
+   "pmec": "PMEC_016",
+   "reference_hat": 77
+  },
+  {
+   "created_day": 68,
+   "notice": 3,
+   "pmec": "PMEC_021",
+   "reference_hat": 76
+  },
+  {
+   "created_day": 69,
+   "notice": 3,
+   "pmec": "PMEC_024",
+   "reference_hat": 77
   }
  ],
- "created_day": 37,
- "deadline_at_capture": 53,
+ "created_day": 64,
+ "deadline_at_capture": 79,
  "deadline_real": null,
  "delta_adv": 3,
  "delta_delay": 5,
- "earliest_at_capture": 45,
+ "earliest_at_capture": 71,
  "epsilon": 0.05,
- "exec_day": 48,
- "first_plan_day": 40,
- "latest_in_window_at_capture": 51,
+ "exec_day": 74,
+ "first_plan_day": 70,
+ "latest_in_window_at_capture": 79,
  "lead_days": 0,
  "lifecycle": [
   {
    "action": "task_added",
-   "day": 37
+   "day": 64
   },
   {
    "action": "task_removed",
-   "day": 37,
+   "day": 64,
    "reason": "outside_horizon"
   },
   {
    "action": "task_added",
-   "day": 38
+   "day": 65
   },
   {
    "action": "task_removed",
-   "day": 38,
+   "day": 65,
    "reason": "outside_horizon"
   },
   {
    "action": "task_added",
-   "day": 39
+   "day": 66
   },
   {
    "action": "task_added",
-   "day": 79
+   "day": 139
   },
   {
    "action": "task_removed",
-   "day": 79,
+   "day": 139,
    "reason": "outside_horizon"
   },
   {
    "action": "task_added",
-   "day": 83
-  },
-  {
-   "action": "task_removed",
-   "day": 83,
-   "reason": "outside_horizon"
-  },
-  {
-   "action": "task_added",
-   "day": 84
-  },
-  {
-   "action": "task_removed",
-   "day": 84,
-   "reason": "outside_horizon"
-  },
-  {
-   "action": "task_added",
-   "day": 85
-  },
-  {
-   "action": "task_removed",
-   "day": 85,
-   "reason": "outside_horizon"
-  },
-  {
-   "action": "task_added",
-   "day": 86
-  },
-  {
-   "action": "task_added",
-   "day": 134
-  },
-  {
-   "action": "task_removed",
-   "day": 134,
-   "reason": "outside_horizon"
-  },
-  {
-   "action": "task_added",
-   "day": 135
+   "day": 140
   }
  ],
  "m_risk": 2.0,
- "n_changes_pmec": 4,
- "n_solves_run": 51,
+ "n_changes_pmec": 1,
+ "n_solves_run": 46,
  "noise": {
-  "max_abs_dev": 0.0144,
-  "mean_abs_dev": 0.00666,
-  "n_days": 28,
+  "max_abs_dev": 0.02035,
+  "mean_abs_dev": 0.00669,
+  "n_days": 27,
   "n_missing": 0,
   "quantisation": 0.01,
   "sigma_measurement": 0.008
  },
  "notice_days": null,
- "opened_day": 39,
- "p_hat_at_exec": 3.200996836523153,
+ "opened_day": 66,
+ "p_hat_at_exec": 3.1994875228385276,
  "p_plan": 3.0,
  "p_ref": 3.2,
- "p_true_at_exec": 3.205601368076287,
- "plan_at_capture": 46,
- "plan_at_first": 46,
- "plan_before_capture": 46,
+ "p_true_at_exec": 3.202842600489332,
+ "plan_at_capture": 75,
+ "plan_at_first": 75,
+ "plan_before_capture": null,
  "plan_series": {
-  "136": 143,
-  "137": 143,
-  "138": 143,
-  "139": 143,
-  "140": 143,
-  "141": 144,
-  "142": 144,
-  "143": 144,
-  "40": 46,
-  "41": 46,
-  "42": 48,
-  "43": 48,
-  "44": 48,
-  "45": 48,
-  "46": 48,
-  "47": 48,
-  "87": 96,
-  "88": 96,
-  "89": 96,
-  "90": 96,
-  "91": 96,
-  "92": 98,
-  "93": 96,
-  "94": 96,
-  "95": 96
+  "143": 147,
+  "144": 147,
+  "145": 147,
+  "146": 147,
+  "70": 75,
+  "71": 74,
+  "72": 74,
+  "73": 74
  },
- "pmec": "PMEC_010",
+ "pmec": "PMEC_003",
  "policy": "S5_proposed",
- "realised_reference": 48,
+ "realised_reference": 74,
  "reasons_while_task": {
-  "40": "periodic",
-  "41": "margin",
-  "42": "margin",
-  "47": "periodic",
-  "48": "margin"
+  "64": "margin",
+  "65": "margin",
+  "70": "periodic",
+  "71": "margin"
  },
  "risk_tasks_at_capture": [
   {
    "basis": "planned",
-   "deadline": 47,
-   "planned": 46,
-   "pmec": "PMEC_018",
-   "reference": 46,
-   "slack": 1
-  },
-  {
-   "basis": "planned",
-   "deadline": 47,
-   "planned": 46,
-   "pmec": "PMEC_009",
-   "reference": 46,
+   "deadline": 76,
+   "planned": 75,
+   "pmec": "PMEC_011",
+   "reference": 75,
    "slack": 1
   }
  ],
- "sd_at_exec": 0.0029428854354018926,
+ "sd_at_exec": 0.002598399425215349,
  "seed": 3,
  "solve_days_while_task": [
-  40,
-  41,
-  42,
-  47,
-  48
+  64,
+  65,
+  70,
+  71
  ],
- "solves_while_task": 5,
- "tau0_at_capture": 48,
+ "solves_while_task": 4,
+ "tau0_at_capture": 74,
  "this_task_at_risk": false,
  "variant": "D_high_cluster"
 }
