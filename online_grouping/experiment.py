@@ -47,7 +47,7 @@ VARIANTS: dict[str, ScenarioConfig] = {
 
 BASELINE = 'S3_event_ch5win'
 KEY_METRICS = ('total_cost', 'dispatches', 'interventions', 'setup_cost',
-               'shift_penalty', 'emergency_cost', 'below_ref_days',
+               'shift_penalty', 'below_ref_days',
                'below_min_days', 'unserviced_alarms', 'min_pressure',
                'plan_changes', 'solver_calls', 'solver_seconds',
                'solved_days', 'solved_share', 'mean_gap_solves',

@@ -56,7 +56,6 @@ def cost_metrics(cfg, strategy_name: str, execution_log: list[dict],
         unchanged += delta == 0
 
     emergency = sum(1 for e in execution_log if e['unscheduled'])
-    emergency_cost = emergency * cfg.policy.emergency_extra
 
     return dict(
         strategy=strategy_name,
@@ -66,8 +65,7 @@ def cost_metrics(cfg, strategy_name: str, execution_log: list[dict],
         setup_cost=c_set,
         shift_penalty=float(shift),
         emergency=emergency,
-        emergency_cost=emergency_cost,
-        total_cost=float(c_set + shift + emergency_cost),
+        total_cost=float(c_set + shift),
         tasks_per_dispatch=(n / n_b if n_b else 0.0),
         max_shift=int(max(shifts) if shifts else 0),
         mae_reference=float(np.mean(ref_errors)) if ref_errors else float('nan'),

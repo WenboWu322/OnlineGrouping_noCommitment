@@ -100,7 +100,6 @@ def run_one(args):
                # money
                total_cost=c['total_cost'], setup_cost=c['setup_cost'],
                shift_penalty=c['shift_penalty'],
-               emergency_cost=c['emergency_cost'],
                # work
                tasks=c['interventions'], dispatches=c['dispatches'],
                tasks_per_dispatch=c['tasks_per_dispatch'],
@@ -452,8 +451,7 @@ def main() -> None:
         print(f'  {i}: cost {a["total_cost"]["mean"]:.0f} '
               f'[{a["total_cost"]["lo"]:.0f}, {a["total_cost"]["hi"]:.0f}] '
               f'(setups {a["setup_cost"]["mean"]:.0f}, shift '
-              f'{a["shift_penalty"]["mean"]:.0f}, premium '
-              f'{a["emergency_cost"]["mean"]:.1f}); tasks '
+              f'{a["shift_penalty"]["mean"]:.0f}); tasks '
               f'{a["tasks"]["mean"]:.1f} on {a["dispatches"]["mean"]:.1f} '
               f'mobilizations ({a["tasks_per_dispatch"]["mean"]:.1f} together), '
               f'{a["tasks_alone"]["mean"]:.1f} travelled alone; days below alarm '

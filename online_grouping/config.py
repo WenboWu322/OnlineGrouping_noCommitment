@@ -133,7 +133,6 @@ class PolicyConfig:
     replan_max_interval: int = 7       # L^per: force a re-solve at most every N days
     replan_drift_days: int = 3         # re-solve when a reference date drifts by N days
     eta_stab: float = 2.0              # anchoring penalty per announced day moved
-    emergency_extra: float = 200.0     # extra cost of an intervention with < lead notice
     # Only the conditions named here can start a re-solve (Ch.6 Section 6.6.3).
     # The two that answer an economic question are kept:
     #   unsafe   - condition 4, some task's planned day lies past its last
