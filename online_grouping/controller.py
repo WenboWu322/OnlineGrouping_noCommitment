@@ -68,7 +68,7 @@ class PendingTask:
 # must eventually get one, and a retained date already past its reference date
 # must be dealt with.  The Chapter 5 family (``replan='periodic'``, 'daily')
 # has always carried them; the reduced Chapter 6 event set does not, and relies
-# on the risk-margin condition to catch the same situations.
+# on the interval condition to catch the same situations.
 BOOKKEEPING_TRIGGERS = ('initial', 'unassigned', 'overdue')
 
 
@@ -226,14 +226,21 @@ class RunResult:
     forecast_log: list[dict] = field(default_factory=list)
     fallback_log: list[dict] = field(default_factory=list)
     event_log: list[dict] = field(default_factory=list)
-    # tasks that made the risk-margin condition (Section 6.4.3, condition 4)
+    # tasks that made the unsafe-planned-day condition (Section 6.6.3, condition 4)
     # fire, one record per task and solve.  Kept apart from event_log, which
     # holds the filter's own event classification and is rebuilt at the end of
     # the run.
-    risk_log: list[dict] = field(default_factory=list)
+    unsafe_log: list[dict] = field(default_factory=list)
     # comma-separated trigger conditions that applied to this run, as resolved by
     # OnlineRunner._triggers(); recorded so an artifact states what it did
     triggers_effective: str = ''
+    # how close the plan came to the unsafe-planned-day condition: the smallest
+    # value of (last admissible day - planned day) seen over the run over the tasks
+    # that hold a planned day, and the number of days on which that margin was one
+    # day or less.  A guard that never fires is worth measuring, otherwise a report
+    # cannot tell it apart from a guard that was never needed.
+    min_plan_slack: int | None = None
+    days_slack_le1: int = 0
 
 
 class OnlineRunner:
@@ -584,12 +591,18 @@ class OnlineRunner:
                                               n_deferred=len(deferred),
                                               n_inserted=inserted))
             return
-        # diagnostics of the risk-margin condition, so that a re-solve can be
-        # traced back to the tasks that caused it
-        at_risk = (self._at_risk(day, active + overdue)
-                   if 'margin' in self._triggers() else [])
-        for r in at_risk:
-            self.res.risk_log.append(dict(day=day, **r))
+        # diagnostics of the unsafe-planned-day condition, so that a re-solve can
+        # be traced back to the tasks that caused it
+        unsafe = (self._unsafe_plan(day, active + overdue)
+                  if 'unsafe' in self._triggers() else [])
+        for r in unsafe:
+            self.res.unsafe_log.append(dict(day=day, **r))
+        slack = self._plan_slack(active + overdue)
+        if slack is not None:
+            if self.res.min_plan_slack is None or slack < self.res.min_plan_slack:
+                self.res.min_plan_slack = slack
+            if slack <= 1:
+                self.res.days_slack_le1 += 1
 
         spec = self._build(day, active, window)
         status, assign = 'optimal', {}
@@ -629,7 +642,7 @@ class OnlineRunner:
                                         gap=gap, seconds=secs, model=model,
                                         n_tasks=len(active), n_days=len(window),
                                         n_deferred=len(deferred),
-                                        n_at_risk=len(at_risk),
+                                        n_unsafe=len(unsafe),
                                         reasons=';'.join(reasons)))
         if status == 'infeasible':
             for t in active:
@@ -722,8 +735,8 @@ class OnlineRunner:
         follows the window problem's own: a task pays for standing from its
         predicted reference date, and a day pays one setup if the plan does not
         already go there.  A day that is full does not receive the task, and a
-        task left undated is not lost -- the interval will bring a solution on
-        within L^per of it being there, and the margin sooner if it matters.
+        task left undated is not lost -- the interval brings a solution on within
+        L^per of it being there, and an unsafe planned day sooner if it matters.
         """
         s = self.cfg.scenario
         load: dict[int, int] = {}
@@ -759,44 +772,51 @@ class OnlineRunner:
                 if self.strategy.periodic_days is not None
                 else self.cfg.policy.replan_max_interval)
 
-    def _at_risk(self, day: int, pending: list[PendingTask]) -> list[dict]:
-        """Condition 4 of Section 6.4.3, measured in days.
+    def _plan_slack(self, pending: list[PendingTask]) -> int | None:
+        """The tightest margin of the plan against condition 4, in days.
 
-        A task is at risk when the slack between the earliest day on which the
-        work could still be carried out and its last admissible day has fallen
-        to m^risk = ``policy.risk_margin_days``.  For a task that already has a
-        planned day the slack is ``deadline - planned``; for a task without one
-        it is ``deadline - earliest feasible``.  The second form is what makes
-        the reduced trigger set operational: it raises the trigger for a task
-        that has no date yet, in place of the dropped condition that fired on
-        any unassigned task, and only when the room left to that task is short.
-
-        Nothing here is measured in bar, and that is deliberate.  The pressure
-        has already been read, and read into days, by the admissible set: the
-        deadline is the day on which the chance-constrained lower bound reaches
-        p_min, or the day the alarm limit is passed, whichever is sooner.  So a
-        slack of one day is that pressure headroom divided by the estimated leak
-        rate, and it means the same thing for a compartment leaking at a fifth
-        of the rate of another, which a threshold in bar would not.
+        The smallest ``last admissible day - planned day`` over the tasks that hold
+        a planned day; zero means the planned day is the last day it may use, and a
+        negative value is the day on which the condition would fire.  None when no
+        task holds a planned day.
         """
-        s, pol = self.cfg.scenario, self.cfg.policy
+        out = None
+        for t in pending:
+            if t.assigned is None or t.deadline is None:
+                continue
+            slack = t.deadline - t.assigned
+            if out is None or slack < out:
+                out = slack
+        return out
+
+    def _unsafe_plan(self, day: int, pending: list[PendingTask]) -> list[dict]:
+        """Condition 4 of Section 6.6.3.
+
+        A task makes the plan unsafe when the day it has been given lies past the
+        last day the task may use: ``t_n^plan > d_bar_n(epsilon)``.  The planned
+        day was chosen from the admissible set of the decision day on which it was
+        fixed; new observations move the lower bound and with it the last
+        admissible day, so a date that was admissible when it was set stops being
+        one.  No threshold is involved: the condition asks whether the day the
+        plan promises is still admissible, which is why it needs no margin
+        parameter to tune.
+
+        Only tasks that already have a planned day are examined.  A task without
+        one cannot yet be unsafe, and it is the interval condition that gives it a
+        date.  A task whose admissible set has become empty has no last day at
+        all, which is read as -infinity: any planned day is then past it.
+        """
         out = []
         for t in pending:
-            if t.deadline is None:
+            if t.assigned is None:
                 continue
-            if t.assigned is not None:
-                ref, base = t.assigned, 'planned'
-            else:
-                earliest = day + self.lead
-                if t.tau0 is not None:
-                    earliest = max(earliest, t.tau0 - s.delta_adv)
-                ref, base = earliest, 'earliest_feasible'
-            slack = t.deadline - ref
-            if slack <= pol.risk_margin_days:
-                out.append(dict(pmec=t.pmec, task_id=t.task_id, slack=slack,
-                                deadline=t.deadline, reference=ref,
-                                reference_basis=base, assigned=t.assigned,
-                                tau0=t.tau0))
+            if t.deadline is None:
+                continue          # nothing is known of the limit this early
+            if t.assigned <= t.deadline:
+                continue
+            out.append(dict(pmec=t.pmec, task_id=t.task_id,
+                            planned=t.assigned, deadline=t.deadline,
+                            overrun=t.assigned - t.deadline, tau0=t.tau0))
         return out
 
     def _trigger(self, day: int, pending: list[PendingTask]) -> list[str]:
@@ -827,8 +847,8 @@ class OnlineRunner:
                         and abs(t.tau0 - t.tau0_at_solve) >= pol.replan_drift_days:
                     reasons.append('drift')
                     break
-        if 'margin' in enabled and self._at_risk(day, pending):
-            reasons.append('margin')
+        if 'unsafe' in enabled and self._unsafe_plan(day, pending):
+            reasons.append('unsafe')
         return list(dict.fromkeys(reasons))
 
     def _open_day(self, day: int) -> int:

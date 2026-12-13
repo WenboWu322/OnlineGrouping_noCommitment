@@ -16,6 +16,14 @@ Usage
 
 Output: ``results_triggers/key_numbers.json``.
 """
+# Historical: this driver swept the risk margin m^risk, which is no longer part
+# of the method. Condition 4 now asks whether a planned day lies past its last
+# admissible day and has no threshold, so there is nothing left to sweep; the
+# outputs it produced are kept under results_triggers/ as the record of that
+# comparison. Run the method study instead: python -m online_grouping.method_study.
+raise SystemExit("trigger_report.py describes a study of the removed risk-margin threshold; "
+               "see the note above and use online_grouping.method_study.")
+
 from __future__ import annotations
 
 import argparse

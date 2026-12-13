@@ -93,19 +93,19 @@ class _Recorder(OnlineRunner):
         self.pred = dict(day=day, mean=np.asarray(mean), sd=np.asarray(sd))
 
 
-# The operating point the chapter runs the method at (Table of Section 6.5.1):
-# m^risk = 2 days, L^per = 5 days.  The code defaults are not relied on, so that
+# The operating point the chapter runs the method at (Table of Section 6.6.1):
+# a solution when a planned day is no longer admissible, in any case after
+# L^per = 7 days.  The code defaults are not relied on, so that
 # the figure cannot drift away from the numbers the chapter quotes.  The solver
 # is single-threaded here: the window problem has several equally good
 # assignments, and the figure and the text name the one that was chosen.
-M_RISK = 2.0
 L_PER = 7
 
 
-def _build(variant: str, seed: int, m_risk: float = M_RISK, L_per: int = L_PER,
+def _build(variant: str, seed: int, L_per: int = L_PER,
            eta_stab: float | None = None):
     kw = {} if eta_stab is None else {'eta_stab': eta_stab}
-    pol = PolicyConfig(risk_margin_days=m_risk, replan_max_interval=L_per,
+    pol = PolicyConfig(replan_max_interval=L_per,
                        solver_threads=1, **kw)
     cfg = Config(scenario=VARIANTS[variant], policy=pol, seed=seed)
     strategy = next(s for s in by_name([POLICY]))
@@ -113,8 +113,8 @@ def _build(variant: str, seed: int, m_risk: float = M_RISK, L_per: int = L_PER,
 
 
 def run_once(variant: str, seed: int, capture_pmec=None, capture_day=None,
-             m_risk: float = M_RISK, L_per: int = L_PER):
-    cfg, strategy = _build(variant, seed, m_risk, L_per)
+             L_per: int = L_PER):
+    cfg, strategy = _build(variant, seed, L_per)
     world = World(cfg)
     if capture_pmec is None:
         return cfg, OnlineRunner(cfg, world, strategy).run(), None, None
@@ -133,13 +133,13 @@ def pick_pmec(run) -> str:
     Chosen from the run itself in a fixed order, so the picture is reproducible.
     The figure is meant to show what the procedure does, so three things are
     looked for, in this order: a task whose date was moved by a solution that
-    the risk-margin condition had brought on, since that is the path the
-    conditions of Section 6.4.3 open; the largest mobilisation the move ended
+    the unsafe-planned-day condition had brought on, since that is the path the
+    conditions of Section 6.6.3 open; the largest mobilisation the move ended
     in, since a move that joins other tasks is the effect the chapter points
     at; and the fewest moves, so that the panel stays readable.
     """
-    margin_days = {e['day'] for e in run.solver_log
-                   if 'margin' in e.get('reasons', '')}
+    unsafe_days = {e['day'] for e in run.solver_log
+                   if 'unsafe' in e.get('reasons', '')}
     by_day: dict[int, list[str]] = {}
     for e in run.execution_log:
         by_day.setdefault(e['executed_day'], []).append(e['pmec'])
@@ -153,8 +153,8 @@ def pick_pmec(run) -> str:
               if c['pmec'] == pmec and c['day'] <= ed]
         if not mv:
             continue
-        on_margin = any(c['day'] in margin_days for c in mv)
-        cand.append((0 if on_margin else 1, -len(by_day[ed]),
+        on_unsafe = any(c['day'] in unsafe_days for c in mv)
+        cand.append((0 if on_unsafe else 1, -len(by_day[ed]),
                      min(len(mv), 3), ed, pmec))
     if not cand:
         cand = [(1, 0, 0, e['executed_day'], p) for p, e in first.items()]
@@ -199,7 +199,7 @@ def task_history(cfg, run, pmec) -> dict:
         t['plan_after'] = None if nxt is None else nxt['assigned']
     return dict(pmec=pmec, rows=rows, solves=solves, changes=changes,
                 exec_day=exec_day, cluster=cluster, realised=realised,
-                exec_rec=exec_rec, risk_log=run.risk_log, mates=mates,
+                exec_rec=exec_rec, unsafe_log=run.unsafe_log, mates=mates,
                 lifecycle=[e for e in run.task_log if e['pmec'] == pmec])
 
 
@@ -460,9 +460,9 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
         if not (lo <= d <= hi):
             continue
         ax3.plot([d], [y_solve], marker='^', ms=5.0,
-                 color='C0' if 'margin' in r else '0.55', ls='none')
+                 color='C0' if 'unsafe' in r else '0.55', ls='none')
     ax3.plot([], [], marker='^', ms=5.0, color='C0', ls='none',
-             label=r'solved, $m^{\mathrm{risk}}$')
+             label='solved, planned day unsafe')
     ax3.plot([], [], marker='^', ms=5.0, color='0.55', ls='none',
              label=r'solved, $L^{\mathrm{per}}$')
     ax3.set_yticks([y_ceil, y_plan, y_solve])
@@ -518,8 +518,8 @@ def rows_x(hist, lo, hi) -> list[dict]:
 # ---------------------------------------------------------------------------
 # the numbers the text quotes
 # ---------------------------------------------------------------------------
-def run_risk(hist, day) -> list[dict]:
-    return [r for r in hist['risk_log'] if r['day'] == day]
+def run_unsafe(hist, day) -> list[dict]:
+    return [r for r in hist['unsafe_log'] if r['day'] == day]
 
 
 def run_cluster(hist, cfg) -> list[dict]:
@@ -558,7 +558,7 @@ def facts(cfg, hist, pred, pmec, window) -> dict:
                    if life and life[0]['day'] <= d <= (hist['exec_day'] or d)}
     return dict(
         policy=POLICY, T=s.T, L_win=s.L_win, L_per=cfg.policy.replan_max_interval,
-        m_risk=cfg.policy.risk_margin_days, lead_days=s.lead_days,
+        lead_days=s.lead_days,
         p_ref=s.p_ref, p_plan=s.p_min, epsilon=s.epsilon,
         delta_adv=s.delta_adv, delta_delay=s.delta_delay, K_clus=s.K_clus,
         pmec=pmec,
@@ -604,12 +604,11 @@ def facts(cfg, hist, pred, pmec, window) -> dict:
         solve_days_while_task=sorted(solves_life),
         reasons_while_task={d: r for d, r in sorted(solves_life.items())},
         n_solves_run=len(hist['solves']),
-        risk_tasks_at_capture=[dict(pmec=r['pmec'], slack=r['slack'],
-                                    deadline=r['deadline'], reference=r['reference'],
-                                    basis=r['reference_basis'],
-                                    planned=r['assigned'])
-                               for r in run_risk(hist, pred['day'])],
-        this_task_at_risk=any(r['pmec'] == pmec for r in run_risk(hist, pred['day'])),
+        unsafe_tasks_at_capture=[dict(pmec=r['pmec'], planned=r['planned'],
+                                      deadline=r['deadline'],
+                                      overrun=r['overrun'], tau0=r['tau0'])
+                                 for r in run_unsafe(hist, pred['day'])],
+        this_task_unsafe=any(r['pmec'] == pmec for r in run_unsafe(hist, pred['day'])),
         cluster_detail=run_cluster(hist, cfg),
         plan_series={str(t['day']): t['plan_after'] for t in hist['rows']
                      if t['plan_after'] is not None},
@@ -644,8 +643,11 @@ def main() -> None:
                  [sys.executable, '-m', __spec__.name, *sys.argv[1:]])
 
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--variant', default='D_high_cluster')
-    ap.add_argument('--seed', type=int, default=3)
+    # The instance and seed the chapter shows.  Seed 13 of C is the dense
+    # uniform instance's run in which the first condition acts on the very day a
+    # task is moved, so the figure carries a solution of each of the two kinds.
+    ap.add_argument('--variant', default='C_high_uniform')
+    ap.add_argument('--seed', type=int, default=13)
     ap.add_argument('--pmec', default=None,
                     help='compartment to show; chosen from the run if omitted')
     ap.add_argument('--capture-day', type=int, default=None,
@@ -720,8 +722,8 @@ def main() -> None:
     print('solves while the task was open:', f['solve_days_while_task'])
     print('reasons:', f['reasons_while_task'])
     print('task lifecycle:', [(e['day'], e['action']) for e in f['lifecycle']])
-    print('tasks that made the margin condition fire on d*:',
-          f['risk_tasks_at_capture'])
+    print('tasks that made the unsafe-planned-day condition fire on d*:',
+          f['unsafe_tasks_at_capture'])
     print('carried out together:', f['cluster_detail'])
     print('wrote', out / 'fig_ch6_example.pdf')
 

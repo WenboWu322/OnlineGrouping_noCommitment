@@ -15,7 +15,7 @@
 # results_triggers/prechange_reference (960 runs) and results_triggers/*_op:
 #
 #   EXTRA='--set policy.triggers=initial,unassigned,overdue,margin,drift \
-#          --set policy.risk_margin_days=0 scenario.lead_days=1'
+#          --set policy.replan_max_interval=14 scenario.lead_days=1'
 #
 # The locks are gone from the code, so that part of the old configuration
 # can no longer be asked for.

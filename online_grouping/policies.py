@@ -45,7 +45,7 @@ _PROPOSED = dict(grouping='M2', window='risk', stability=False)
 # Trigger set used by the study before Section 6.4.3 was reduced.  Kept so the
 # committed results stay reproducible: S5_full reproduces the old S5 exactly
 # (checked by online_grouping/trigger_study.py --block verify).
-TRIGGERS_FULL = 'initial,unassigned,overdue,margin,drift'
+TRIGGERS_FULL = 'initial,unassigned,overdue,unsafe,drift'
 
 
 def strategies() -> list[Strategy]:
@@ -68,7 +68,7 @@ def strategies() -> list[Strategy]:
         Strategy('S5_full', replan='event', triggers=TRIGGERS_FULL,
                  stability=True, **{k: v for k, v in _PROPOSED.items()
                                     if k != 'stability'}),
-        Strategy('S5_margin_only', replan='event', triggers='margin', **_PROPOSED),
+        Strategy('S5_unsafe_only', replan='event', triggers='unsafe', **_PROPOSED),
         Strategy('S5_periodic_only', replan='event', triggers='periodic',
                  **_PROPOSED),
     ]

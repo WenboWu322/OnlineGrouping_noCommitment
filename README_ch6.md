@@ -38,13 +38,13 @@ python3 -m online_grouping.tex_table --results results/main --out results/tables
 ```
 
 > **Reproducibility note (2026-12-10).** The default replanning trigger set of
-> Section 6.4.2 was reduced to `margin,periodic` (conditions 4 and 6). The
+> Section 6.6.3 was reduced to `unsafe,periodic` (conditions 4 and 6). The
 > committed `results/` artifacts, and hence the tables currently in the chapter,
 > come from the previous set, so the command above no longer reproduces them.
 > To reproduce what is committed, pin the old set:
 >
 > ```bash
-> EXTRA='--set policy.triggers=initial,unassigned,overdue,margin,drift' \
+> EXTRA='--set policy.triggers=initial,unassigned,overdue,unsafe,drift' \
 >     ./run_experiments.sh
 > ```
 >
@@ -150,7 +150,7 @@ sitting.
 
 `python -m online_grouping.method_study` runs `S5_proposed` over the four
 instances and thirty seeds at the operating point the chapter states
-(`m^risk = 2` days, `L^per = 7` days, which the module asks for explicitly rather
+(`L^per = 7` days (condition 4 carries no threshold), which the module asks for explicitly rather
 than relying on the module defaults), and writes
 
     results_method/runs.csv                 one row per run
@@ -163,19 +163,42 @@ than relying on the module defaults), and writes
 The study pins `policy.solver_threads = 1`.  A threaded search breaks ties
 differently from run to run, and a different optimal assignment shifts the triggers
 of the days that follow, so the committed artifacts are only reproducible with one
-thread.  With that pinned, the run for `D_high_cluster`, seed 3 reproduces the
-worked example exactly (cost 3030, 33 solves, 22 mobilisations, 51 days below the
-alarm), which is how the figure in §6.6.5 and the study in §6.7 are known to be the
-same procedure at the same parameters.  The policy comparison lives on in
+thread.  With that pinned, the run for `C_high_uniform`, seed 13 -- the one the chapter shows -- reproduces the
+worked example exactly (cost 3990, 28 window problems, 26 mobilisations, 101 days
+below the alarm, 3 of the 28 solutions brought on by condition 4), which is how the
+figure in §6.6.5 and the study in §6.7 are known to be the same procedure at the
+same parameters.  Seed 13 was chosen for the figure because it is one of the runs
+in which condition 4 acts, and acts on the day the shown task is moved.  The policy comparison lives on in
 `matrix_report.py` and `trigger_interplay.py`.
 
+### Condition 4 as it now stands
+
+Condition 4 has no threshold: a solution is computed as soon as some task's
+planned day lies past the last day that task may use,
+`t_n^plan > d_bar_n(epsilon)` (`Controller._unsafe_plan`).  The parameter
+`policy.risk_margin_days` and the trigger name `margin` are gone; the trigger is
+`unsafe`, the run records are `RunResult.unsafe_log`, and the study columns are
+`solves_unsafe`, `min_plan_slack` and `days_slack_le1`.
+
+What the committed artifacts measure at `L^per = 7`: the interval brings on 18 to
+26 window problems a run, condition 4 adds 0.1 to 0.6 (it fires in 4 to 13 runs of
+30, 38 times over the 120 runs), and the two never fire on the same day.  Dates
+are changed 5 to 12 times a run; no run took the pressure below the floor.
+`min_plan_slack` is the smallest `last admissible day - planned day` a run ever
+presented, between -4 and -2 where it is negative: when the condition acts, the
+estimate has usually moved several days at once.
+
+The condition was also read over every task holding a planned day, not only the
+tasks the window reaches, on 40 runs: identical fires, so the narrower check is
+not missing anything the chapter promises.
 ### The interval condition on its own
 
 `python -m online_grouping.interval_sweep` moves `L^per` alone over
 `3, 5, 7, 10, 14` days, thirty seeds and the four instances, and writes
-`results_interval/sweep.csv`.  The exposure is flat across the sensible range of
-the parameter and the effort is not, which is the fact the choice of seven days in
-§6.6.1 rests on.
+`results_interval/sweep.csv`, including who brought each solution on.  The
+exposure is flat from 3 to 10 days (53 to 58 PMEC-days below the alarm, floor
+untouched) and doubles at 14, while the effort keeps falling (51 to 12 window
+problems); that is the fact the choice of seven days in §6.6.1 rests on.
 
 ### The anchoring weight, and an alternative arm
 

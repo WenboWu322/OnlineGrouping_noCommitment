@@ -3,296 +3,213 @@
  "L_per": 7,
  "L_win": 10,
  "T": 180,
- "candidate_day": 15,
- "capture_day": 26,
+ "candidate_day": 23,
+ "capture_day": 29,
  "changes": [
   {
-   "day": 26,
-   "new": 29,
-   "old": 31
-  },
-  {
-   "day": 104,
-   "new": 110,
-   "old": 109
-  },
-  {
-   "day": 106,
-   "new": 111,
-   "old": 110
-  },
-  {
-   "day": 108,
-   "new": 109,
-   "old": 111
-  },
-  {
-   "day": 145,
-   "new": 146,
-   "old": 150
+   "day": 29,
+   "new": 34,
+   "old": 35
   }
  ],
  "cluster": [
-  "PMEC_001",
-  "PMEC_002",
-  "PMEC_011",
+  "PMEC_006",
+  "PMEC_012",
   "PMEC_014",
-  "PMEC_022",
-  "PMEC_026"
+  "PMEC_015",
+  "PMEC_018",
+  "PMEC_027"
  ],
  "cluster_detail": [
   {
-   "created_day": 18,
-   "notice": 3,
-   "pmec": "PMEC_011",
-   "reference_hat": 27
-  },
-  {
-   "created_day": 21,
-   "notice": 3,
-   "pmec": "PMEC_014",
+   "created_day": 23,
+   "notice": 5,
+   "pmec": "PMEC_018",
    "reference_hat": 30
   },
   {
-   "created_day": 21,
-   "notice": 3,
-   "pmec": "PMEC_026",
+   "created_day": 23,
+   "notice": 5,
+   "pmec": "PMEC_027",
    "reference_hat": 29
   },
   {
-   "created_day": 22,
-   "notice": 3,
-   "pmec": "PMEC_001",
-   "reference_hat": 29
+   "created_day": 25,
+   "notice": 5,
+   "pmec": "PMEC_014",
+   "reference_hat": 34
   },
   {
-   "created_day": 22,
-   "notice": 3,
-   "pmec": "PMEC_002",
-   "reference_hat": 31
+   "created_day": 27,
+   "notice": 5,
+   "pmec": "PMEC_006",
+   "reference_hat": 35
   },
   {
-   "created_day": 22,
-   "notice": 3,
-   "pmec": "PMEC_022",
-   "reference_hat": 31
+   "created_day": 27,
+   "notice": 5,
+   "pmec": "PMEC_015",
+   "reference_hat": 37
+  },
+  {
+   "created_day": 28,
+   "notice": 5,
+   "pmec": "PMEC_012",
+   "reference_hat": 37
   }
  ],
- "created_day": 15,
- "deadline_at_capture": 34,
+ "created_day": 23,
+ "deadline_at_capture": 40,
  "deadline_real": null,
  "delta_adv": 3,
  "delta_delay": 5,
- "earliest_at_capture": 26,
+ "earliest_at_capture": 32,
  "epsilon": 0.05,
- "exec_day": 29,
- "first_plan_day": 25,
- "latest_in_window_at_capture": 34,
+ "exec_day": 34,
+ "first_plan_day": 28,
+ "latest_in_window_at_capture": 38,
  "lead_days": 0,
  "lifecycle": [
   {
    "action": "task_added",
-   "day": 15
+   "day": 23
   },
   {
    "action": "task_removed",
-   "day": 15,
+   "day": 23,
    "reason": "outside_horizon"
   },
   {
    "action": "task_added",
-   "day": 18
+   "day": 24
   },
   {
    "action": "task_removed",
-   "day": 18,
+   "day": 24,
    "reason": "outside_horizon"
   },
   {
    "action": "task_added",
-   "day": 19
+   "day": 25
   },
   {
    "action": "task_removed",
-   "day": 19,
+   "day": 25,
    "reason": "outside_horizon"
   },
   {
    "action": "task_added",
-   "day": 20
+   "day": 26
   },
   {
    "action": "task_removed",
-   "day": 20,
+   "day": 26,
    "reason": "outside_horizon"
   },
   {
    "action": "task_added",
-   "day": 21
+   "day": 27
+  },
+  {
+   "action": "task_added",
+   "day": 86
   },
   {
    "action": "task_removed",
-   "day": 21,
+   "day": 86,
    "reason": "outside_horizon"
   },
   {
    "action": "task_added",
-   "day": 22
+   "day": 87
   },
   {
    "action": "task_added",
-   "day": 57
+   "day": 147
   },
   {
    "action": "task_removed",
-   "day": 57,
+   "day": 147,
    "reason": "outside_horizon"
   },
   {
    "action": "task_added",
-   "day": 58
+   "day": 148
   },
   {
    "action": "task_removed",
-   "day": 58,
+   "day": 148,
    "reason": "outside_horizon"
   },
   {
    "action": "task_added",
-   "day": 59
-  },
-  {
-   "action": "task_added",
-   "day": 93
-  },
-  {
-   "action": "task_removed",
-   "day": 93,
-   "reason": "outside_horizon"
-  },
-  {
-   "action": "task_added",
-   "day": 94
-  },
-  {
-   "action": "task_removed",
-   "day": 94,
-   "reason": "outside_horizon"
-  },
-  {
-   "action": "task_added",
-   "day": 95
-  },
-  {
-   "action": "task_removed",
-   "day": 95,
-   "reason": "outside_horizon"
-  },
-  {
-   "action": "task_added",
-   "day": 96
-  },
-  {
-   "action": "task_removed",
-   "day": 96,
-   "reason": "outside_horizon"
-  },
-  {
-   "action": "task_added",
-   "day": 97
-  },
-  {
-   "action": "task_removed",
-   "day": 97,
-   "reason": "outside_horizon"
-  },
-  {
-   "action": "task_added",
-   "day": 98
-  },
-  {
-   "action": "task_removed",
-   "day": 98,
-   "reason": "outside_horizon"
-  },
-  {
-   "action": "task_added",
-   "day": 99
-  },
-  {
-   "action": "task_added",
-   "day": 140
+   "day": 149
   }
  ],
- "m_risk": 2.0,
- "n_changes_pmec": 5,
- "n_solves_run": 33,
+ "n_changes_pmec": 1,
+ "n_solves_run": 28,
  "noise": {
-  "max_abs_dev": 0.01699,
-  "mean_abs_dev": 0.00709,
-  "n_days": 31,
-  "n_missing": 0,
+  "max_abs_dev": 0.01511,
+  "mean_abs_dev": 0.00574,
+  "n_days": 28,
+  "n_missing": 5,
   "quantisation": 0.01,
   "sigma_measurement": 0.008
  },
  "notice_days": null,
- "opened_day": 22,
- "p_hat_at_exec": 3.196864794268004,
+ "opened_day": 27,
+ "p_hat_at_exec": 3.201315733505749,
  "p_plan": 3.0,
  "p_ref": 3.2,
- "p_true_at_exec": 3.2085078495045964,
- "plan_at_capture": 31,
- "plan_at_first": 31,
+ "p_true_at_exec": 3.211981457292584,
+ "plan_at_capture": 35,
+ "plan_at_first": 35,
  "plan_before_capture": null,
  "plan_series": {
-  "100": 109,
-  "101": 109,
-  "102": 109,
-  "103": 109,
-  "104": 110,
-  "105": 110,
-  "106": 111,
-  "107": 111,
-  "108": 109,
-  "143": 150,
-  "144": 150,
-  "145": 146,
-  "25": 31,
-  "26": 29,
-  "27": 29,
-  "28": 29,
-  "64": 68,
-  "65": 68,
-  "66": 68,
-  "67": 68
+  "150": 156,
+  "151": 156,
+  "152": 156,
+  "153": 156,
+  "154": 156,
+  "155": 156,
+  "28": 35,
+  "29": 34,
+  "30": 34,
+  "31": 34,
+  "32": 34,
+  "33": 34,
+  "87": 94,
+  "88": 94,
+  "89": 94,
+  "90": 94,
+  "91": 94,
+  "92": 94,
+  "93": 94
  },
- "pmec": "PMEC_001",
+ "pmec": "PMEC_006",
  "policy": "S5_proposed",
- "realised_reference": 29,
+ "realised_reference": 35,
  "reasons_while_task": {
-  "18": "periodic",
-  "25": "periodic",
-  "26": "margin"
+  "28": "periodic",
+  "29": "unsafe"
  },
- "risk_tasks_at_capture": [
+ "sd_at_exec": 0.004553024049138191,
+ "seed": 13,
+ "solve_days_while_task": [
+  28,
+  29
+ ],
+ "solves_while_task": 2,
+ "tau0_at_capture": 35,
+ "this_task_unsafe": false,
+ "unsafe_tasks_at_capture": [
   {
-   "basis": "planned",
-   "deadline": 32,
-   "planned": 31,
-   "pmec": "PMEC_011",
-   "reference": 31,
-   "slack": 1
+   "deadline": 34,
+   "overrun": 1,
+   "planned": 35,
+   "pmec": "PMEC_027",
+   "tau0": 29
   }
  ],
- "sd_at_exec": 0.004167210268022049,
- "seed": 3,
- "solve_days_while_task": [
-  18,
-  25,
-  26
- ],
- "solves_while_task": 3,
- "tau0_at_capture": 29,
- "this_task_at_risk": false,
- "variant": "D_high_cluster"
+ "variant": "C_high_uniform"
 }

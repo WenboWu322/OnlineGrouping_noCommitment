@@ -36,21 +36,22 @@ OUT = ROOT / 'results_triggers' / 'interplay'
 
 METHOD = 'S5_proposed'          # the method as reduced: margin + periodic
 
-# The designs worth setting against the current one.  The margin is the reason
-# that acts on the information; what varies here is what stands behind it.
+# The designs worth setting against the current one.  The unsafe-planned-day
+# condition is the reason that acts on the information; what varies here is what
+# stands behind it.
 ARMS = {
-    'margin+interval5':  dict(triggers='margin,periodic', replan_max_interval=5),
-    'margin+interval3':  dict(triggers='margin,periodic', replan_max_interval=3),
-    'margin+interval10': dict(triggers='margin,periodic', replan_max_interval=10),
-    'margin only':       dict(triggers='margin'),
-    'interval5 only':    dict(triggers='periodic', replan_max_interval=5),
-    'margin+drift2':     dict(triggers='margin,drift', replan_drift_days=2),
-    'margin+drift3':      dict(triggers='margin,drift', replan_drift_days=3),
-    'margin+interval5+insert':  dict(triggers='margin,periodic',
-                                     replan_max_interval=5,
+    'unsafe+interval7':   dict(triggers='unsafe,periodic', replan_max_interval=7),
+    'unsafe+interval3':   dict(triggers='unsafe,periodic', replan_max_interval=3),
+    'unsafe+interval10':  dict(triggers='unsafe,periodic', replan_max_interval=10),
+    'unsafe only':        dict(triggers='unsafe'),
+    'interval7 only':     dict(triggers='periodic', replan_max_interval=7),
+    'unsafe+drift2':      dict(triggers='unsafe,drift', replan_drift_days=2),
+    'unsafe+drift3':      dict(triggers='unsafe,drift', replan_drift_days=3),
+    'unsafe+interval7+insert':  dict(triggers='unsafe,periodic',
+                                     replan_max_interval=7,
                                      insert_on_arrival=True),
-    'margin+interval10+insert': dict(triggers='margin,periodic',
-                                     replan_max_interval=10,
+    'unsafe+interval14+insert': dict(triggers='unsafe,periodic',
+                                     replan_max_interval=14,
                                      insert_on_arrival=True),
 }
 
@@ -65,9 +66,13 @@ def _q(xs, p):
 
 
 def one(variant: str, seed: int, m_risk: float, L_per: int,
-        arm: str = 'margin+interval5') -> dict:
-    """One campaign of the method, reduced to the two questions asked here."""
-    knobs = dict(risk_margin_days=m_risk, replan_max_interval=L_per)
+        arm: str = 'unsafe+interval7') -> dict:
+    """One campaign of the method, reduced to the two questions asked here.
+
+    ``m_risk`` is accepted and ignored: the condition that used it now fires when
+    a planned day lies past its last admissible day, and has no threshold.
+    """
+    knobs = dict(replan_max_interval=L_per)
     knobs.update(ARMS[arm])
     cfg = Config(scenario=VARIANTS[variant], policy=PolicyConfig(**knobs),
                  seed=seed)

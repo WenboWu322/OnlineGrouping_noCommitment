@@ -39,9 +39,9 @@ from .experiment import VARIANTS
 from .policies import strategies
 
 # The operating point the chapter states, and the chapter's figure is drawn at:
-# the margin condition acts two days before a limit, the interval condition after
-# five days.  These are not the module defaults, so the study asks for them.
-RISK_MARGIN_DAYS = 2.0
+# a solution is brought on when a planned day falls past its last admissible day,
+# and in any case once the plan is seven days old.  The interval is not the module
+# default, so the study asks for it.
 MAX_INTERVAL_DAYS = 7
 
 POLICY = 'S5_proposed'
@@ -53,8 +53,7 @@ LEADS = (1, 5, 10, 20, 40, 60)
 
 
 def policy_config(eta_stab: float | None = None) -> PolicyConfig:
-    pol = dict(risk_margin_days=RISK_MARGIN_DAYS,
-               replan_max_interval=MAX_INTERVAL_DAYS,
+    pol = dict(replan_max_interval=MAX_INTERVAL_DAYS,
                # A multi-threaded search breaks ties differently from run to run,
                # and a different optimal assignment shifts the triggers of the days
                # that follow.  One thread is what makes the committed artifacts and
@@ -80,10 +79,10 @@ def run_one(args):
     reasons = Counter()
     for s in res.solver_log:
         r = set(filter(None, str(s.get('reasons', '')).split(';')))
-        if {'margin', 'periodic'} <= r:
+        if {'unsafe', 'periodic'} <= r:
             reasons['both'] += 1
-        elif 'margin' in r:
-            reasons['margin'] += 1
+        elif 'unsafe' in r:
+            reasons['unsafe'] += 1
         elif 'periodic' in r:
             reasons['interval'] += 1
         else:
@@ -113,8 +112,10 @@ def run_one(args):
                min_pressure=c['min_pressure'],
                # how the plan is run
                solves=c['solver_calls'],
-               solves_interval=reasons['interval'], solves_margin=reasons['margin'],
+               solves_interval=reasons['interval'], solves_unsafe=reasons['unsafe'],
                solves_both=reasons['both'], solves_other=reasons['other'],
+               # how close the plan came to the safety condition
+               min_plan_slack=res.min_plan_slack, days_slack_le1=res.days_slack_le1,
                days_without_solve=c['days_without_solve'],
                plan_changes=c['plan_changes'], released=released,
                unplanned=cluster_released, unannounced=c['emergency'],
@@ -228,11 +229,11 @@ def figure_method(agg: dict, costs: dict, out: Path) -> None:
 
     # (a) how the solutions are brought on
     lo = [agg[i]['solves_interval']['mean'] for i in ins]
-    ma = [agg[i]['solves_margin']['mean'] for i in ins]
+    ma = [agg[i]['solves_unsafe']['mean'] for i in ins]
     bo = [agg[i]['solves_both']['mean'] for i in ins]
-    axes[0].bar(x, lo, 0.62, color='0.72', label='interval condition only', zorder=3)
+    axes[0].bar(x, lo, 0.62, color='0.72', label='maximum interval only', zorder=3)
     axes[0].bar(x, ma, 0.62, bottom=lo, color='0.22',
-                label='margin condition only', zorder=3)
+                label='unsafe planned day only', zorder=3)
     axes[0].bar(x, bo, 0.62, bottom=np.array(lo) + np.array(ma), color='C0',
                 label='both conditions', zorder=3)
     axes[0].set_ylabel('window problems solved $N^{\\mathrm{slv}}$',
@@ -307,10 +308,11 @@ def figure_panels(agg: dict, costs: dict, out_dir: Path) -> None:
     # (a) the solutions and who asked for them
     fig, ax = plt.subplots(figsize=size)
     lo = [agg[i]['solves_interval']['mean'] for i in ins]
-    ma = [agg[i]['solves_margin']['mean'] for i in ins]
+    ma = [agg[i]['solves_unsafe']['mean'] for i in ins]
     bo = [agg[i]['solves_both']['mean'] for i in ins]
-    ax.bar(x, lo, 0.6, color='0.72', label='interval condition only', zorder=3)
-    ax.bar(x, ma, 0.6, bottom=lo, color='0.22', label='margin condition only', zorder=3)
+    ax.bar(x, lo, 0.6, color='0.72', label='maximum interval only', zorder=3)
+    ax.bar(x, ma, 0.6, bottom=lo, color='0.22',
+           label='unsafe planned day only', zorder=3)
     ax.bar(x, bo, 0.6, bottom=np.array(lo) + np.array(ma), color='C0',
            label='both conditions', zorder=3)
     ax.set_ylabel(r'window problems solved $N^{\mathrm{slv}}$', fontsize=lbl)
@@ -459,8 +461,8 @@ def main() -> None:
               f'{a["below_ref_days"]["hi"]:.0f}), below floor '
               f'{a["below_min_days"]["mean"]:.2f}; solves '
               f'{a["solves"]["mean"]:.1f} (interval '
-              f'{a["solves_interval"]["mean"]:.1f}, margin '
-              f'{a["solves_margin"]["mean"]:.1f}, both '
+              f'{a["solves_interval"]["mean"]:.1f}, unsafe '
+              f'{a["solves_unsafe"]["mean"]:.1f}, both '
               f'{a["solves_both"]["mean"]:.1f}), no-solve days '
               f'{a["days_without_solve"]["mean"]:.1f}; dates changed '
               f'{a["plan_changes"]["mean"]:.1f}, announcements released '

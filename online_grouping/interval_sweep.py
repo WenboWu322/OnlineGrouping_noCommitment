@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import csv
 import os
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -21,7 +22,7 @@ from .config import Config, PolicyConfig
 from .controller import OnlineRunner, World
 from .experiment import VARIANTS
 from .policies import strategies
-from .method_study import RISK_MARGIN_DAYS, VARIANT_ORDER
+from .method_study import VARIANT_ORDER
 
 #: the intervals compared, in days
 INTERVALS = (3, 5, 7, 10, 14)
@@ -32,16 +33,33 @@ def run_one(args):
     """One run of the proposed procedure at one interval."""
     variant, seed, interval = args
     cfg = Config(scenario=VARIANTS[variant],
-                 policy=PolicyConfig(risk_margin_days=RISK_MARGIN_DAYS,
-                                     replan_max_interval=interval,
+                 policy=PolicyConfig(replan_max_interval=interval,
                                      solver_threads=1),
                  seed=seed)
     res = OnlineRunner(cfg, World(cfg),
                        next(s for s in strategies() if s.name == 'S5_proposed')).run()
     c = res.cost
     solved = sorted(e['day'] for e in res.solver_log)
+    # who asked for each solution: the sweep is the evidence for L^per, and the
+    # safety condition is the thing that is supposed to take over as it grows
+    reasons = Counter()
+    for e in res.solver_log:
+        r = set(filter(None, str(e.get('reasons', '')).split(';')))
+        if {'unsafe', 'periodic'} <= r:
+            reasons['both'] += 1
+        elif 'unsafe' in r:
+            reasons['unsafe'] += 1
+        elif 'periodic' in r:
+            reasons['interval'] += 1
+        else:
+            reasons['other'] += 1
     return dict(variant=variant, seed=seed, replan_max_interval=interval,
                 solver_calls=c['solver_calls'], total_cost=c['total_cost'],
+                solves_unsafe=reasons['unsafe'],
+                solves_interval=reasons['interval'],
+                solves_both=reasons['both'],
+                unsafe_records=len(res.unsafe_log),
+                min_plan_slack=res.min_plan_slack,
                 below_ref_days=c['below_ref_days'],
                 below_min_days=c['below_min_days'],
                 plan_changes=c['plan_changes'],
