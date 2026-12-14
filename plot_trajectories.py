@@ -497,11 +497,16 @@ def plot_trajectories(
             )
         )
 
-    axes.flat[0].legend(
+    # one legend for the whole figure, hung below the panels and clear of the axis
+    # labels, so that no curve, marker, threshold line or tick is drawn under it;
+    # the save uses a tight bounding box, which keeps the band part of the file
+    fig.legend(
         handles=handles,
         fontsize=8,
-        ncol=2,
-        loc='lower left',
+        ncol=3,
+        loc='upper center',
+        bbox_to_anchor=(.5, -.018),
+        borderaxespad=0,
     )
 
     fig.suptitle(
