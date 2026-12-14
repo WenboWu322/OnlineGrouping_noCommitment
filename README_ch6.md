@@ -247,3 +247,26 @@ behaviour when the option is omitted.  The ten compartments drawn are the six se
 on day 34 plus the four that most often share a day with them.  Seed 13 was chosen because the first trigger condition acts in it
 (three re-solves, on days 29, 87 and 166 of 28), and because the six compartments
 it places on day 34 show the two directions of the shift at once.
+
+### A campaign where two compartments seal up (`rate_drop_demo.py`)
+
+The environment perturbs leak rates upwards only: `shocks_on` reports a
+multiplier `1 + u`.  A rate that falls -- a flange that stops moving -- is the
+other half of that story, and the one a plan drawn in advance cannot answer.
+`python3 -m online_grouping.rate_drop_demo` runs a ten-compartment campaign in
+which two compartments drop to a fraction of their rate mid-cycle, writes the
+artifacts of the online run (`results_rate_drop/`), and prints three arms:
+
+* **online (Ch. 6)** -- the procedure as the chapter states it;
+* **dates held** -- the same procedure with committed dates anchored
+  (`S5_full`, `--eta-stab`), which stands for a plan that keeps the dates it gave;
+* **plan drawn once** (`S7_static`) -- reported for completeness only: it never
+  re-plans, serves half the tasks and leaves the floor breached, so it is not a
+  fair comparator and should not be quoted.
+
+Seed 7: online 33 tasks on 15 mobilizations, cost 1940, 23 window problems; dates
+held 33 tasks on 21 mobilizations, cost 2365, 64 window problems.  The held arm
+reaches the alarm sooner (21 days below against 38) because it goes out early for
+work that is not yet needed -- the trade-off is visible, not one-sided.
+The two sealed compartments receive one refilling each across the horizon, where
+their unsealed neighbours receive four.

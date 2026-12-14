@@ -69,26 +69,14 @@ def write(path: Path, fields: list[str], rows: list[dict]) -> None:
             w.writerow(r)
 
 
-def main(argv=None) -> None:
-    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--variant', default='C_high_uniform')
-    ap.add_argument('--seed', type=int, default=13)
-    ap.add_argument('--out', type=Path, default=Path('results_example'))
-    args = ap.parse_args(argv)
-
-    strategy = next(s for s in strategies() if s.name == 'S5_proposed')
-    cfg = Config(scenario=VARIANTS[args.variant], policy=policy_config(),
-                 seed=args.seed)
-    runner = Recording(cfg, World(cfg), strategy)
-    res = runner.run()
+def write_all(out: Path, cfg: Config, res, runner: Recording,
+              variant: str, seed: int) -> None:
+    """Write the plotting artifacts of a finished run."""
     s = cfg.scenario
-
-    out = args.out
     out.mkdir(parents=True, exist_ok=True)
-
     (out / 'config.json').write_text(json.dumps(dict(
-        assets=s.n_pmec, days=s.T + 1, horizon=s.T + 1, seed=args.seed,
-        variant=args.variant,
+        assets=s.n_pmec, days=s.T + 1, horizon=s.T + 1, seed=seed,
+        variant=variant,
         p_trigger=s.p_ref, p_safe=s.p_min, p_plan=s.p_min, reset_pressure=s.p_nom,
         epsilon=s.epsilon, max_advance_days=s.delta_adv,
         max_delay_days=s.delta_delay, capacity=s.K_clus,
@@ -181,13 +169,35 @@ def main(argv=None) -> None:
           ['task_id', 'asset', 'cycle', 'created_day', 'ready_day', 'nominal_day',
            'status', 'proposed_day', 'executed_day', 'nominal_at_last_solve',
            'nominal_at_execution'], tasks)
+    print(f'{out}: {len(truth)} truth rows, {len(runner.filter_rows)} filter rows, '
+          f'{len(runner.plan_rows)} plan rows, {len(tasks)} executed tasks')
 
-    print(f'wrote {out}: {len(truth)} truth rows, {len(runner.filter_rows)} filter '
-          f'rows, {len(runner.plan_rows)} plan rows, {len(tasks)} executed tasks')
-    print(f'cost {res.cost["total_cost"]:.0f}, solves {res.cost["solver_calls"]}, '
-          f'mobilizations {res.cost["dispatches"]}, '
-          f'unsafe solves '
-          f'{sum(1 for e in res.solver_log if "unsafe" in str(e.get("reasons", "")))}')
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--variant', default='C_high_uniform')
+    ap.add_argument('--seed', type=int, default=13)
+    ap.add_argument('--out', type=Path, default=Path('results_example'))
+    args = ap.parse_args(argv)
+
+    strategy = next(s for s in strategies() if s.name == 'S5_proposed')
+    cfg = Config(scenario=VARIANTS[args.variant], policy=policy_config(),
+                 seed=args.seed)
+    runner = Recording(cfg, World(cfg), strategy)
+    res = runner.run()
+    s = cfg.scenario
+
+    out = args.out
+    out.mkdir(parents=True, exist_ok=True)
+
+    write_all(out, cfg, res, runner, args.variant, args.seed)
+
+    print(f'wrote {out}: cost {res.cost["total_cost"]:.0f}, '
+          f'{res.cost["interventions"]} tasks on {res.cost["dispatches"]} mobilizations, '
+          f'{res.cost["solver_calls"]} window problems, '
+          f'{sum(1 for e in res.solver_log if "unsafe" in str(e.get("reasons", "")))} '
+          'brought on by the condition on the planned day')
 
 
 if __name__ == '__main__':
