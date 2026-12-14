@@ -248,14 +248,14 @@ on day 34 plus the four that most often share a day with them.  Seed 13 was chos
 (three re-solves, on days 29, 87 and 166 of 28), and because the six compartments
 it places on day 34 show the two directions of the shift at once.
 
-### A campaign where two compartments seal up (`rate_drop_demo.py`)
+### A campaign where two compartments suddenly leak faster (`rate_event_demo.py`)
 
 The environment perturbs leak rates upwards only: `shocks_on` reports a
 multiplier `1 + u`.  A rate that falls -- a flange that stops moving -- is the
 other half of that story, and the one a plan drawn in advance cannot answer.
-`python3 -m online_grouping.rate_drop_demo` runs a ten-compartment campaign in
-which two compartments drop to a fraction of their rate mid-cycle, writes the
-artifacts of the online run (`results_rate_drop/`), and prints three arms:
+`python3 -m online_grouping.rate_event_demo` runs a ten-compartment campaign in
+which two compartments multiply their rate mid-cycle, writes the artifacts of the
+online run (`results_rate_jump/`), and prints three arms:
 
 * **online (Ch. 6)** -- the procedure as the chapter states it;
 * **dates held** -- the same procedure with committed dates anchored
@@ -264,9 +264,15 @@ artifacts of the online run (`results_rate_drop/`), and prints three arms:
   re-plans, serves half the tasks and leaves the floor breached, so it is not a
   fair comparator and should not be quoted.
 
-Seed 7: online 33 tasks on 15 mobilizations, cost 1940, 23 window problems; dates
-held 33 tasks on 21 mobilizations, cost 2365, 64 window problems.  The held arm
-reaches the alarm sooner (21 days below against 38) because it goes out early for
-work that is not yet needed -- the trade-off is visible, not one-sided.
-The two sealed compartments receive one refilling each across the horizon, where
-their unsealed neighbours receive four.
+Seed 7, PMEC_002 x6 on day 45 (0.00429 -> 0.0258 bar/day) and PMEC_007 x5 on day 80
+(0.00444 -> 0.0222): online 36 tasks on 16 mobilizations, cost 2330, 24 window
+problems; dates held 37 tasks on 22 mobilizations, cost 2770, 68 window problems.
+The same campaign without the two events: 36 tasks on 15 mobilizations, cost 2130.
+
+Two things worth knowing before quoting this.  The condition on the planned day
+never fires in this campaign: the jump is caught the next morning by the filter and
+by the interval, which together pull the work forward (PMEC_002 is served on day 55
+against day 63 had nothing happened, PMEC_007 on day 95 against day 117).  And
+pulling that work forward is not free: the jumped compartments run below the alarm
+before they are served, so the campaign ends with more compartment-days below the
+alarm than the same campaign without the events.
