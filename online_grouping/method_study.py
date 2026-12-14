@@ -176,13 +176,14 @@ COLUMNS = (
 
 
 def table(agg: dict, n_seeds: int) -> str:
-    # the caption in the article is the short one the author wrote in Overleaf; the
-    # generator keeps it so that re-running the study does not put the long one back
-    head = [r'\begin{table}[tp]', r'\centering',
+    # the table as it stands in the article uses a short caption, [H] placement and
+    # \footnotesize, all three chosen in Overleaf; the generator writes that form so
+    # that re-running the study reproduces the article's file instead of undoing it
+    head = [r'\begin{table}[H]', r'\centering',
             r'\caption{The proposed procedure on its own, mean over the %d seeds'
             r' of every instance.}'
             % n_seeds,
-            r'\label{tab:ch6-method}', r'\small',
+            r'\label{tab:ch6-method}', r'\footnotesize',
             r'\begin{tabular}{@{}l rrrr@{}}', r'\toprule',
             r' & \multicolumn{4}{c}{Instance} \\',
             r'\cmidrule(lr){2-5}',
@@ -349,7 +350,10 @@ def figure_panels(agg: dict, costs: dict, out_dir: Path) -> None:
         ax.plot(np.full(len(vals), k), vals, 'o', ms=4, color='0.55', zorder=3)
         ax.plot([k - 0.28, k + 0.28], [agg[i]['total_cost']['mean']] * 2, '-',
                 color='C0', lw=2.0, zorder=4)
-    ax.set_yscale('log')
+    # the 120 runs span less than a factor of four, so a linear axis shows them
+    # honestly and the log scale was hiding nothing but the baseline
+    top = max(max(costs[i]) for i in ins)
+    ax.set_ylim(0, top * 1.12)
     ax.set_ylabel(r'total cost $C^{\mathrm{tot}}$', fontsize=lbl)
     style(ax)
     fig.tight_layout()
