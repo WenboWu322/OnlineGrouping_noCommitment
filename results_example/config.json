@@ -2,7 +2,7 @@
   "assets": 30,
   "days": 181,
   "horizon": 181,
-  "seed": 13,
+  "seed": 12,
   "variant": "C_high_uniform",
   "p_trigger": 3.2,
   "p_safe": 3.0,
@@ -18,5 +18,7 @@
   "max_replan_interval": 7,
   "triggers": "unsafe,periodic",
   "quantisation": 0.01,
-  "sigma_measurement": 0.008
+  "sigma_measurement": 0.008,
+  "shock_rate": 0.001,
+  "shock_alpha_mult": 3.0
 }

@@ -81,6 +81,7 @@ def plot_trajectories(
     show_estimate=True,
     show_truth=False,
     show_replanning=False,
+    show_shocks=False,
 ):
     directory = Path(results_dir)
     cfg = settings(directory)
@@ -123,13 +124,23 @@ def plot_trajectories(
         else pd.DataFrame()
     )
 
+    shocks = (
+        read_csv(
+            directory / 'shocks.csv',
+            ['day', 'asset', 'multiplier'],
+            optional=True,
+        )
+        if show_shocks
+        else pd.DataFrame()
+    )
+
     gr = read_csv(
         directory / 'executions.csv',
         ['day', 'asset'],
         optional=True,
     )
 
-    for frame in [obs, est, truth, gr]:
+    for frame in [obs, est, truth, gr, shocks]:
         if (
             not frame.empty
             and frame.duplicated(
@@ -316,6 +327,41 @@ def plot_trajectories(
                     lw=.7,
                 )
 
+        # the day the environment multiplied the leak rate, and by how much
+        for row in (shocks.loc[shocks.asset == asset].itertuples()
+                    if show_shocks and not shocks.empty else []):
+            if not min(days) <= row.day <= max(days):
+                continue
+
+            ax.axvline(
+                row.day,
+                color='#c8511b',
+                ls='--',
+                lw=1.1,
+                alpha=.85,
+            )
+
+            ax.plot(
+                [row.day],
+                [.93],
+                marker='*',
+                color='#c8511b',
+                ms=10,
+                transform=ax.get_xaxis_transform(),
+                zorder=6,
+            )
+
+            ax.text(
+                row.day,
+                .87,
+                f'×{row.multiplier:g}',
+                color='#c8511b',
+                fontsize=8,
+                ha='center',
+                va='top',
+                transform=ax.get_xaxis_transform(),
+            )
+
         for day in events:
             days.append(day)
 
@@ -436,6 +482,18 @@ def plot_trajectories(
                 color='#8f96a3',
                 ls=':',
                 label='ILP solve day',
+            )
+        )
+
+    if show_shocks and not shocks.empty:
+        handles.append(
+            Line2D(
+                [], [],
+                color='#c8511b',
+                ls='--',
+                marker='*',
+                ms=8,
+                label='Leak rate multiplied',
             )
         )
 
@@ -785,6 +843,12 @@ def main():
         action='store_true',
     )
     parser.add_argument(
+        '--show-shocks',
+        action='store_true',
+        help='mark the days the environment multiplied a leak rate, from '
+             'shocks.csv, and say by how much',
+    )
+    parser.add_argument(
         '--diagnostics',
         action='store_true',
     )
@@ -806,6 +870,7 @@ def main():
             not args.no_estimate,
             args.show_truth,
             args.show_replanning,
+            args.show_shocks,
         )
     )
 

@@ -69,6 +69,26 @@ def write(path: Path, fields: list[str], rows: list[dict]) -> None:
             w.writerow(r)
 
 
+def leak_events(res):
+    """Where the environment multiplied a compartment's leak rate.
+
+    Derived from what the truth log records -- the leak rate and the number of
+    shocks it has absorbed -- so the events need no bookkeeping of their own.
+    """
+    previous, out = {}, []
+    for r in res.truth_log:
+        pmec = r['pmec']
+        before = previous.get(pmec)
+        if before is not None and r['shocks'] > before['shocks']:
+            out.append(dict(day=r['day'], asset=pmec, cycle=r['cycle'],
+                            alpha_before=round(before['alpha'], 8),
+                            alpha_after=round(r['alpha'], 8),
+                            multiplier=round(r['alpha'] / before['alpha'], 3)
+                            if before['alpha'] else ''))
+        previous[pmec] = r
+    return out
+
+
 def write_all(out: Path, cfg: Config, res, runner: Recording,
               variant: str, seed: int) -> None:
     """Write the plotting artifacts of a finished run."""
@@ -86,7 +106,14 @@ def write_all(out: Path, cfg: Config, res, runner: Recording,
         triggers=cfg.policy.triggers,
         quantisation=cfg.policy.quantisation,
         sigma_measurement=cfg.policy.sigma_meas,
+        shock_rate=cfg.policy.shock_rate,
+        shock_alpha_mult=cfg.policy.shock_alpha_mult,
     ), indent=2))
+
+    events = leak_events(res)
+    write(out / 'shocks.csv',
+          ['day', 'asset', 'cycle', 'alpha_before', 'alpha_after', 'multiplier'],
+          events)
 
     # truth, as the environment records it
     truth = [dict(day=r['day'], asset=r['pmec'], cycle=r['cycle'],
@@ -179,10 +206,23 @@ def main(argv=None) -> None:
     ap.add_argument('--variant', default='C_high_uniform')
     ap.add_argument('--seed', type=int, default=13)
     ap.add_argument('--out', type=Path, default=Path('results_example'))
+    ap.add_argument('--shock-rate', type=float, default=0.0,
+                    help='expected leak-rate jumps per compartment-day, as in the '
+                         'sensitivity variant shock0.001 of the scenario matrix')
+    ap.add_argument('--shock-mult', type=float, default=None,
+                    help='largest multiplier a jump can carry (uniform on [1, this])')
     args = ap.parse_args(argv)
 
     strategy = next(s for s in strategies() if s.name == 'S5_proposed')
-    cfg = Config(scenario=VARIANTS[args.variant], policy=policy_config(),
+    policy = policy_config()
+    changes = {}
+    if args.shock_rate:
+        changes['shock_rate'] = args.shock_rate
+    if args.shock_mult is not None:
+        changes['shock_alpha_mult'] = args.shock_mult
+    from dataclasses import replace
+    cfg = Config(scenario=VARIANTS[args.variant],
+                 policy=replace(policy, **changes) if changes else policy,
                  seed=args.seed)
     runner = Recording(cfg, World(cfg), strategy)
     res = runner.run()
@@ -192,6 +232,13 @@ def main(argv=None) -> None:
     out.mkdir(parents=True, exist_ok=True)
 
     write_all(out, cfg, res, runner, args.variant, args.seed)
+
+    events = leak_events(res)
+    if events:
+        print('  leaks jump: ' + ', '.join(
+            f"{e['asset']} d{e['day']} x{e['multiplier']} "
+            f"({e['alpha_before']:.5f} -> {e['alpha_after']:.5f} bar/day)"
+            for e in events))
 
     print(f'wrote {out}: cost {res.cost["total_cost"]:.0f}, '
           f'{res.cost["interventions"]} tasks on {res.cost["dispatches"]} mobilizations, '
