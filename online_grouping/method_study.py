@@ -182,7 +182,7 @@ def table(agg: dict, n_seeds: int) -> str:
             r' of the setups $n_b\,c^{\mathrm{set}}$ and the shift penalty'
             r' $\Phi^{\mathrm{pen}}$; $n^{\mathrm{srv}}$ is the number of'
             r' refilling tasks served, $n_b$ the mobilizations that carried them'
-            r' and $n^{\mathrm{srv}}/n_b$ the number of tasks travelling'
+            r' and $n^{\mathrm{srv}}/n_b$ the number of tasks traveling'
             r' together; $A^{\mathrm{ref}}$ and'
             r' $A^{\mathrm{floor}}$ are the \ac{PMEC}-days below the refilling'
             r' alarm and below the pressure floor; $N^{\mathrm{slv}}$ is the'
@@ -226,17 +226,25 @@ def figure_method(agg: dict, costs: dict, out: Path) -> None:
     x = np.arange(len(ins))
     fig, axes = plt.subplots(1, 3, figsize=(FIG_W, FIG_H))
 
-    # (a) how the solutions are brought on
+    # (a) how the solutions are brought on.  The first condition adds a fraction of
+    # one solution a run, which a stacked bar cannot show: it would be a line two
+    # points high, indistinguishable from the edge of the bar.  It is therefore
+    # hatched and its mean is written above the bar, and the category that never
+    # occurred in the study (both conditions on the same day) is not drawn and not
+    # announced in the legend.
     lo = [agg[i]['solves_interval']['mean'] for i in ins]
     ma = [agg[i]['solves_unsafe']['mean'] for i in ins]
-    bo = [agg[i]['solves_both']['mean'] for i in ins]
-    axes[0].bar(x, lo, 0.62, color='0.72', label='maximum interval only', zorder=3)
-    axes[0].bar(x, ma, 0.62, bottom=lo, color='0.22',
-                label='unsafe planned day only', zorder=3)
-    axes[0].bar(x, bo, 0.62, bottom=np.array(lo) + np.array(ma), color='C0',
-                label='both conditions', zorder=3)
+    axes[0].bar(x, lo, 0.62, color='0.72', label='maximum interval', zorder=3)
+    axes[0].bar(x, ma, 0.62, bottom=lo, color='0.15', hatch='////',
+                edgecolor='0.0', linewidth=0.5,
+                label='unsafe planned day', zorder=4)
+    top0 = np.array(lo) + np.array(ma)
+    for xi, t, val in zip(x, top0, ma):
+        axes[0].text(xi, t + 0.25, r'$+%.1f$' % val, ha='center', va='bottom',
+                     fontsize=FS_KEY, color='0.15')
     axes[0].set_ylabel('window problems solved $N^{\\mathrm{slv}}$',
                        fontsize=FS_LABEL)
+    axes[0].set_ylim(0, max(top0) * 1.14)
     keys0 = axes[0].get_legend_handles_labels()
 
     # (b) consolidation: how often the crews go out. The number of tasks they
@@ -304,17 +312,22 @@ def figure_panels(agg: dict, costs: dict, out_dir: Path) -> None:
         ax.set_xticklabels(ins)
         ax.set_xlabel('instance', fontsize=lbl)
 
-    # (a) the solutions and who asked for them
+    # (a) the solutions and who asked for them.  As in the combined figure, the
+    # first condition is hatched and its mean printed above the bar, because at
+    # one quarter of a solution a run it has no readable height; the category that
+    # the study never produced is not drawn.
     fig, ax = plt.subplots(figsize=size)
     lo = [agg[i]['solves_interval']['mean'] for i in ins]
     ma = [agg[i]['solves_unsafe']['mean'] for i in ins]
-    bo = [agg[i]['solves_both']['mean'] for i in ins]
-    ax.bar(x, lo, 0.6, color='0.72', label='maximum interval only', zorder=3)
-    ax.bar(x, ma, 0.6, bottom=lo, color='0.22',
-           label='unsafe planned day only', zorder=3)
-    ax.bar(x, bo, 0.6, bottom=np.array(lo) + np.array(ma), color='C0',
-           label='both conditions', zorder=3)
+    ax.bar(x, lo, 0.6, color='0.72', label='maximum interval', zorder=3)
+    ax.bar(x, ma, 0.6, bottom=lo, color='0.15', hatch='////', edgecolor='0.0',
+           linewidth=0.5, label='unsafe planned day', zorder=4)
+    top = np.array(lo) + np.array(ma)
+    for xi, t, val in zip(x, top, ma):
+        ax.text(xi, t + 0.25, r'$+%.1f$' % val, ha='center', va='bottom',
+                fontsize=key, color='0.15')
     ax.set_ylabel(r'window problems solved $N^{\mathrm{slv}}$', fontsize=lbl)
+    ax.set_ylim(0, max(top) * 1.22)
     ax.legend(fontsize=key, frameon=False, loc='lower left', ncol=1,
               bbox_to_anchor=(0.0, 1.0, 1.0, 0.16))
     style(ax)
