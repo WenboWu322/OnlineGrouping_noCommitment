@@ -82,6 +82,8 @@ def plot_trajectories(
     show_truth=False,
     show_replanning=False,
     show_shocks=False,
+    figsize=None,
+    fontscale=1.0,
 ):
     directory = Path(results_dir)
     cfg = settings(directory)
@@ -187,11 +189,14 @@ def plot_trajectories(
     ncols = 1 if len(selected) == 1 else 2
     nrows = math.ceil(len(selected) / ncols)
 
+    # the default canvas is wide and its letters come out small once the file is
+    # scaled into a page; a smaller canvas with fontscale above one keeps the same
+    # drawing and makes the text readable at the printed size
     fig, axes = plt.subplots(
         nrows,
         ncols,
         squeeze=False,
-        figsize=(14, 4.2 * nrows),
+        figsize=figsize or (14, 4.2 * nrows),
         constrained_layout=True,
     )
 
@@ -351,18 +356,12 @@ def plot_trajectories(
                 zorder=6,
             )
 
-            ax.text(
-                row.day,
-                .87,
-                f'×{row.multiplier:g}',
-                color='#c8511b',
-                fontsize=8,
-                ha='center',
-                va='top',
-                transform=ax.get_xaxis_transform(),
-            )
+            # the factor itself belongs in the caption: any text placed inside a
+            # panel lands on the sawtooth or on a visit label once the letters are
+            # large enough to read on the page, so the star and the dashed line
+            # carry the event here
 
-        for day in events:
+        for k, day in enumerate(events):
             days.append(day)
 
             ax.axvline(
@@ -381,16 +380,23 @@ def plot_trajectories(
                 transform=ax.get_xaxis_transform(),
             )
 
+            # two heights in turn: visits a few days apart print side by side, and
+            # at the size the page needs they would otherwise run into one another
+            # a visit close to the right edge keeps its label inside the panel,
+            # where it belongs, instead of running over the neighbouring one
+            near_right = day > max(days) - .18 * (max(days) - min(days))
+
             ax.annotate(
                 f'GR d{day:g}',
-                (day, .96),
+                (day, .955 if k % 2 == 0 else .83),
                 xycoords=(
                     'data',
                     'axes fraction',
                 ),
-                xytext=(3, -16),
+                xytext=(-4 if near_right else 3, -16),
                 textcoords='offset points',
-                fontsize=7,
+                ha='right' if near_right else 'left',
+                fontsize=9 * fontscale,
                 color='#17643c',
             )
 
@@ -404,10 +410,18 @@ def plot_trajectories(
         )
 
         ax.set_title(
-            f'{asset} | Executed GRs: {len(events)}'
+            f'{asset} | Executed GRs: {len(events)}',
+            fontsize=12 * fontscale,
         )
-        ax.set_xlabel('Simulation day')
-        ax.set_ylabel('Pressure (bar)')
+        ax.set_xlabel(
+            'Simulation day',
+            fontsize=10 * fontscale,
+        )
+        ax.set_ylabel(
+            'Pressure (bar)',
+            fontsize=10 * fontscale,
+        )
+        ax.tick_params(labelsize=10 * fontscale)
         ax.grid(alpha=.16)
 
     for ax in list(axes.flat)[len(selected):]:
@@ -502,7 +516,7 @@ def plot_trajectories(
     # the save uses a tight bounding box, which keeps the band part of the file
     fig.legend(
         handles=handles,
-        fontsize=8,
+        fontsize=10 * fontscale,
         ncol=3,
         loc='upper center',
         bbox_to_anchor=(.5, -.018),
@@ -510,7 +524,8 @@ def plot_trajectories(
     )
 
     fig.suptitle(
-        'Pressure monitoring and actual GR execution'
+        'Pressure monitoring and actual GR execution',
+        fontsize=13,
     )
 
     label = (
@@ -848,6 +863,19 @@ def main():
         action='store_true',
     )
     parser.add_argument(
+        '--figsize',
+        type=float,
+        nargs=2,
+        metavar=('W', 'H'),
+        help='canvas in inches; smaller keeps the letters larger once scaled',
+    )
+    parser.add_argument(
+        '--fontscale',
+        type=float,
+        default=1.0,
+        help='multiply the text sizes; pair it with --figsize',
+    )
+    parser.add_argument(
         '--show-shocks',
         action='store_true',
         help='mark the days the environment multiplied a leak rate, from '
@@ -876,6 +904,8 @@ def main():
             args.show_truth,
             args.show_replanning,
             args.show_shocks,
+            args.figsize,
+            args.fontscale,
         )
     )
 
