@@ -227,17 +227,23 @@ of an old artifact directory.
 
 ```
 python3 -m online_grouping.plot_artifacts --variant C_high_uniform --seed 13
+# the filtered estimate against the reports; the simulated pressure is not drawn
 python3 plot_trajectories.py --results results_example \
     --assets PMEC_006 PMEC_014 PMEC_018 PMEC_027 \
-    --show-truth --show-replanning \
+    --show-replanning \
     --out ../thesis-overleaf/Thesis/figures/fig_ch6_example_trajectories.png
+# ten of the thirty compartments: the whole site does not read on a page
 python3 plot_grouping.py --results results_example --mode executed \
-    --figsize 8.5 11.5 \
+    --assets PMEC_003 PMEC_006 PMEC_010 PMEC_012 PMEC_014 PMEC_015 PMEC_018 \
+             PMEC_021 PMEC_027 PMEC_028 \
+    --figsize 8.5 7.5 \
     --out ../thesis-overleaf/Thesis/figures/fig_ch6_example_grouping.png
 ```
 
-`plot_grouping.py` gained `--figsize W H`: the default canvas is wide, so the
-letters come out small once the file is scaled into a page; the default is
-unchanged.  Seed 13 was chosen because the first trigger condition acts in it
+`plot_grouping.py` gained `--figsize W H`, because the default canvas is wide and
+the letters come out small once the file is scaled into a page, and `--assets ...`,
+because thirty rows of compartments do not read on one page.  Both keep the previous
+behaviour when the option is omitted.  The ten compartments drawn are the six served
+on day 34 plus the four that most often share a day with them.  Seed 13 was chosen because the first trigger condition acts in it
 (three re-solves, on days 29, 87 and 166 of 28), and because the six compartments
 it places on day 34 show the two directions of the shift at once.

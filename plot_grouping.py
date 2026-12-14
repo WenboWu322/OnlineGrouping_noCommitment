@@ -46,6 +46,7 @@ def plot_grouping(
     decision_day=None,
     output=None,
     figsize=None,
+    assets=None,
 ):
     directory = Path(results_dir)
 
@@ -163,7 +164,9 @@ def plot_grouping(
         ).all():
             raise ValueError(f'Invalid {col}')
 
-    assets = set(tasks.asset.dropna().astype(str))
+    keep = set(map(str, assets)) if assets else None
+
+    shown = set(tasks.asset.dropna().astype(str))
 
     for name in ['state_estimates', 'observations']:
         extra = read_csv(
@@ -171,9 +174,20 @@ def plot_grouping(
             ['asset'],
             optional=True,
         )
-        assets.update(extra.asset.dropna().astype(str))
+        shown.update(extra.asset.dropna().astype(str))
 
-    assets = sorted(assets)
+    # the campaign of a whole site is too many rows to read on a page: the
+    # compartments worth discussing can be named, and everything else, including
+    # the shared dates and the tasks-per-day strip, is then drawn for them alone
+    if keep is not None:
+        missing = sorted(keep - shown)
+        if missing:
+            raise ValueError(f'unknown asset(s) {missing}')
+        tasks = tasks.loc[tasks.asset.astype(str).isin(keep)]
+        data = data.loc[data.asset.astype(str).isin(keep)]
+        shown = keep
+
+    assets = sorted(shown)
 
     data['shift_days'] = (
         data.target_day - data.reference_day
@@ -471,6 +485,11 @@ def main():
         metavar=('W', 'H'),
         help='canvas in inches; smaller keeps the letters larger once scaled',
     )
+    parser.add_argument(
+        '--assets',
+        nargs='+',
+        help='draw these compartments only; all of them by default',
+    )
 
     args = parser.parse_args()
 
@@ -481,6 +500,7 @@ def main():
             args.decision_day,
             args.out,
             tuple(args.figsize) if args.figsize else None,
+            args.assets,
         )
     )
 
