@@ -242,11 +242,18 @@ python3 plot_grouping.py --results results_example --mode executed \
 
 `plot_grouping.py` gained `--figsize W H`, because the default canvas is wide and
 the letters come out small once the file is scaled into a page, and `--assets ...`,
-because thirty rows of compartments do not read on one page.  Both keep the previous
-behaviour when the option is omitted.  The ten compartments drawn are the six served
-on day 34 plus the four that most often share a day with them.  Seed 13 was chosen because the first trigger condition acts in it
-(three re-solves, on days 29, 87 and 166 of 28), and because the six compartments
-it places on day 34 show the two directions of the shift at once.
+because thirty rows of compartments do not read on one page.  `--decision-day` takes
+a list, so a local view can span several solves: one solve dates only its own window,
+which covers too little to read, and a longer span therefore means more solves rather
+than a longer window.  Each solve's dates keep the colour of their movement and take a
+rim of their own, named in the legend, and a compartment keeps one row with its solves
+spread a little vertically.  All three options keep the previous behaviour when
+omitted.  The ten compartments drawn are the six served on day 34 plus the four that
+most often share a day with them.
+
+Seed 13 was chosen because the first trigger condition acts in it (three re-solves, on
+days 29, 87 and 166 of 28), and because the six compartments it places on day 34 show
+the two directions of the shift at once.
 
 ### A campaign where two compartments suddenly leak faster (`rate_event_demo.py`)
 
