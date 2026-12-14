@@ -215,3 +215,29 @@ mobilisations and on exposure, and differ on one measure: dates moved per run,
 which is a third to a half higher without the term.  The worked example of §6.6.5
 is more sensitive than the averages, because its story is one date being moved
 once; `worked_example._build` takes `eta_stab` for the same reason.
+
+### The instance the chapter shows end to end (§6.7.2)
+
+`python -m online_grouping.plot_artifacts --variant C_high_uniform --seed 13`
+runs the procedure once, at the operating point of the study, and writes the
+directory (`results_example/`) that the two plotting scripts of the repository
+take: `plot_trajectories.py` and `plot_grouping.py`.  The adapter is a subclass of
+`OnlineRunner`, so what it records is the run of the chapter and not a re-reading
+of an old artifact directory.
+
+```
+python3 -m online_grouping.plot_artifacts --variant C_high_uniform --seed 13
+python3 plot_trajectories.py --results results_example \
+    --assets PMEC_006 PMEC_014 PMEC_018 PMEC_027 \
+    --show-truth --show-replanning \
+    --out ../thesis-overleaf/Thesis/figures/fig_ch6_example_trajectories.png
+python3 plot_grouping.py --results results_example --mode executed \
+    --figsize 8.5 11.5 \
+    --out ../thesis-overleaf/Thesis/figures/fig_ch6_example_grouping.png
+```
+
+`plot_grouping.py` gained `--figsize W H`: the default canvas is wide, so the
+letters come out small once the file is scaled into a page; the default is
+unchanged.  Seed 13 was chosen because the first trigger condition acts in it
+(three re-solves, on days 29, 87 and 166 of 28), and because the six compartments
+it places on day 34 show the two directions of the shift at once.

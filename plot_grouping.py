@@ -45,6 +45,7 @@ def plot_grouping(
     mode='executed',
     decision_day=None,
     output=None,
+    figsize=None,
 ):
     directory = Path(results_dir)
 
@@ -231,11 +232,14 @@ def plot_grouping(
         )
 
     else:
+        # the default canvas is generous; --figsize shrinks it so that the same
+        # letters come out larger once the file is scaled into the page
+        canvas = (14, max(7, .55 * len(assets) + 3)) if figsize is None else figsize
         fig, (ax, bars) = plt.subplots(
             2,
             1,
             sharex=True,
-            figsize=(14, max(7, .55 * len(assets) + 3)),
+            figsize=canvas,
             gridspec_kw={
                 'height_ratios': [
                     max(3, .55 * len(assets)),
@@ -460,6 +464,13 @@ def main():
         '--out',
         type=Path,
     )
+    parser.add_argument(
+        '--figsize',
+        type=float,
+        nargs=2,
+        metavar=('W', 'H'),
+        help='canvas in inches; smaller keeps the letters larger once scaled',
+    )
 
     args = parser.parse_args()
 
@@ -469,6 +480,7 @@ def main():
             args.mode,
             args.decision_day,
             args.out,
+            tuple(args.figsize) if args.figsize else None,
         )
     )
 

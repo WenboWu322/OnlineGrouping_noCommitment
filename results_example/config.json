@@ -1,0 +1,22 @@
+{
+  "assets": 30,
+  "days": 181,
+  "horizon": 181,
+  "seed": 13,
+  "variant": "C_high_uniform",
+  "p_trigger": 3.2,
+  "p_safe": 3.0,
+  "p_plan": 3.0,
+  "reset_pressure": 3.5,
+  "epsilon": 0.05,
+  "max_advance_days": 3,
+  "max_delay_days": 5,
+  "capacity": 10,
+  "window_days": 10,
+  "lead_days": 0,
+  "replanning_policy": "event",
+  "max_replan_interval": 7,
+  "triggers": "unsafe,periodic",
+  "quantisation": 0.01,
+  "sigma_measurement": 0.008
+}
