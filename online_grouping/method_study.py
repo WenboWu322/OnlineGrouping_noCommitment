@@ -176,18 +176,11 @@ COLUMNS = (
 
 
 def table(agg: dict, n_seeds: int) -> str:
+    # the caption in the article is the short one the author wrote in Overleaf; the
+    # generator keeps it so that re-running the study does not put the long one back
     head = [r'\begin{table}[tp]', r'\centering',
             r'\caption{The proposed procedure on its own, mean over the %d seeds'
-            r' of every instance. $C^{\mathrm{tot}}$ is the total cost, made up'
-            r' of the setups $n_b\,c^{\mathrm{set}}$ and the shift penalty'
-            r' $\Phi^{\mathrm{pen}}$; $n^{\mathrm{srv}}$ is the number of'
-            r' refilling tasks served, $n_b$ the mobilizations that carried them'
-            r' and $n^{\mathrm{srv}}/n_b$ the number of tasks traveling'
-            r' together; $A^{\mathrm{ref}}$ and'
-            r' $A^{\mathrm{floor}}$ are the \ac{PMEC}-days below the refilling'
-            r' alarm and below the pressure floor; $N^{\mathrm{slv}}$ is the'
-            r' number of window problems solved and $N^{\mathrm{chg}}$ the'
-            r' number of plan dates changed after they had been announced.}'
+            r' of every instance.}'
             % n_seeds,
             r'\label{tab:ch6-method}', r'\small',
             r'\begin{tabular}{@{}l rrrr@{}}', r'\toprule',
@@ -252,11 +245,11 @@ def figure_method(agg: dict, costs: dict, out: Path) -> None:
     # which crowded out the third panel
     axb = axes[1]
     disp = [agg[i]['dispatches']['mean'] for i in ins]
-    axb.bar(x, disp, 0.62, color='0.72', label='mobilizations $n_b$', zorder=3)
+    axb.bar(x, disp, 0.62, color='0.72', label='dispatches $n_b$', zorder=3)
     for k, (xi, val) in enumerate(zip(x, disp)):
         axb.text(xi, val * 1.03, r'%.1f' % agg[ins[k]]['tasks_per_dispatch']['mean'],
                  ha='center', va='bottom', fontsize=FS_KEY, color='C0')
-    axb.set_ylabel('mobilizations $n_b$', fontsize=FS_LABEL)
+    axb.set_ylabel('dispatches $n_b$', fontsize=FS_LABEL)
     axb.set_ylim(0, max(disp) * 1.18)
     keys1 = axb.get_legend_handles_labels()
 
@@ -342,7 +335,7 @@ def figure_panels(agg: dict, costs: dict, out_dir: Path) -> None:
     for xi, val, i in zip(x, disp, ins):
         ax.text(xi, val * 1.03, r'$%.1f$' % agg[i]['tasks_per_dispatch']['mean'],
                 ha='center', va='bottom', fontsize=key, color='C0')
-    ax.set_ylabel(r'mobilizations $n_b$', fontsize=lbl)
+    ax.set_ylabel(r'dispatches $n_b$', fontsize=lbl)
     ax.set_ylim(0, max(disp) * 1.20)
     style(ax)
     fig.tight_layout()
