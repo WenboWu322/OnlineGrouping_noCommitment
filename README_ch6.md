@@ -273,6 +273,8 @@ Two things worth knowing before quoting this.  The condition on the planned day
 never fires in this campaign: the jump is caught the next morning by the filter and
 by the interval, which together pull the work forward (PMEC_002 is served on day 55
 against day 63 had nothing happened, PMEC_007 on day 95 against day 117).  And
-pulling that work forward is not free: the jumped compartments run below the alarm
-before they are served, so the campaign ends with more compartment-days below the
-alarm than the same campaign without the events.
+the pull forward is not free in a different way than one might expect: the campaign
+gains only one compartment-day below the alarm (47 against 46), but the two jumped
+compartments come down to 3.065 bar against 3.178 in the control -- the exposure is
+the same in days and far closer to the floor in level.  Mobilizations go from 15 to
+16 and cost from 2010 to 2330.
