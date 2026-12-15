@@ -11,6 +11,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 
 
 def read_csv(path, required, optional=False):
@@ -84,6 +85,9 @@ def plot_trajectories(
     show_shocks=False,
     figsize=None,
     fontscale=1.0,
+    window=None,
+    show_uncertainty=False,
+    show_titles=True,
 ):
     directory = Path(results_dir)
     cfg = settings(directory)
@@ -105,7 +109,7 @@ def plot_trajectories(
     est = (
         read_csv(
             directory / 'state_estimates.csv',
-            ['day', 'asset', 'p_hat'],
+            ['day', 'asset', 'p_hat'] + (['P_pp'] if show_uncertainty else []),
             optional=True,
         )
         if show_estimate
@@ -200,21 +204,31 @@ def plot_trajectories(
         constrained_layout=True,
     )
 
+    def within(frame):
+        """Keep the days of the requested window, when one was asked for."""
+        if window is None or frame.empty or 'day' not in frame:
+            return frame
+        lo, hi = window
+        return frame.loc[(frame.day >= lo) & (frame.day <= hi)]
+
     for ax, asset in zip(axes.flat, selected):
         events = sorted(
-            gr.loc[
-                gr.asset == asset,
-                'day',
-            ].tolist()
+            within(
+                gr.loc[
+                    gr.asset == asset,
+                ]
+            )['day'].tolist()
         )
 
         values = []
         days = []
 
         if show_truth:
-            data = truth.loc[
-                truth.asset == asset
-            ].sort_values('day')
+            data = within(
+                truth.loc[
+                    truth.asset == asset
+                ]
+            ).sort_values('day')
 
             x, y = [], []
 
@@ -240,9 +254,11 @@ def plot_trajectories(
             days.extend(data.day)
 
         if show_observations and not obs.empty:
-            data = obs.loc[
-                obs.asset == asset
-            ].sort_values('day')
+            data = within(
+                obs.loc[
+                    obs.asset == asset
+                ]
+            ).sort_values('day')
 
             days.extend(data.day)
 
@@ -261,9 +277,11 @@ def plot_trajectories(
             values.extend(valid.pressure_obs)
 
         if show_estimate and not est.empty:
-            data = est.loc[
-                est.asset == asset
-            ].sort_values('day').copy()
+            data = within(
+                est.loc[
+                    est.asset == asset
+                ]
+            ).sort_values('day').copy()
 
             if 'cycle' in data:
                 cycle = data.cycle
@@ -321,6 +339,28 @@ def plot_trajectories(
                 ls='-.',
                 lw=1.2,
             )
+
+        # two standard deviations of the pressure estimate: how much the filter
+        # still allows itself to be wrong, which is wide just after a refilling
+        # and narrows as the reports of the new cycle accumulate
+        if show_uncertainty and not est.empty and 'P_pp' in est:
+            band = within(
+                est.loc[
+                    est.asset == asset
+                ]
+            ).sort_values('day').dropna(subset=['p_hat', 'P_pp'])
+
+            if not band.empty:
+                sd = np.sqrt(band.P_pp.clip(lower=0.0))
+                ax.fill_between(
+                    band.day,
+                    band.p_hat - 2.0 * sd,
+                    band.p_hat + 2.0 * sd,
+                    color='#e8a13c',
+                    alpha=.22,
+                    lw=0,
+                    zorder=1,
+                )
 
         for day in solves:
             if min(days) <= day <= max(days):
@@ -409,10 +449,11 @@ def plot_trajectories(
             max(days) + .5,
         )
 
-        ax.set_title(
-            f'{asset} | Executed GRs: {len(events)}',
-            fontsize=12 * fontscale,
-        )
+        if show_titles:
+            ax.set_title(
+                f'{asset} | Executed GRs: {len(events)}',
+                fontsize=12 * fontscale,
+            )
         ax.set_xlabel(
             'Simulation day',
             fontsize=10 * fontscale,
@@ -499,6 +540,15 @@ def plot_trajectories(
             )
         )
 
+    if show_uncertainty and not est.empty and 'P_pp' in est:
+        handles.append(
+            Patch(
+                facecolor='#e8a13c',
+                alpha=.35,
+                label='estimate $\\pm 2\\sigma$',
+            )
+        )
+
     if show_shocks and not shocks.empty:
         handles.append(
             Line2D(
@@ -523,10 +573,11 @@ def plot_trajectories(
         borderaxespad=0,
     )
 
-    fig.suptitle(
-        'Pressure monitoring and actual GR execution',
-        fontsize=13,
-    )
+    if show_titles:
+        fig.suptitle(
+            'Pressure monitoring and actual GR execution',
+            fontsize=13,
+        )
 
     label = (
         selected[0]
@@ -876,6 +927,25 @@ def main():
         help='multiply the text sizes; pair it with --figsize',
     )
     parser.add_argument(
+        '--window',
+        type=int,
+        nargs=2,
+        metavar=('FROM', 'TO'),
+        help='plot only these days, to zoom one refilling cycle',
+    )
+    parser.add_argument(
+        '--no-titles',
+        action='store_true',
+        help='omit the figure and panel titles, for a figure whose caption says '
+             'which compartment and which days it shows',
+    )
+    parser.add_argument(
+        '--show-uncertainty',
+        action='store_true',
+        help='shade the pressure estimate two standard deviations either side, '
+             'from the P_pp column of state_estimates.csv',
+    )
+    parser.add_argument(
         '--show-shocks',
         action='store_true',
         help='mark the days the environment multiplied a leak rate, from '
@@ -906,6 +976,9 @@ def main():
             args.show_shocks,
             args.figsize,
             args.fontscale,
+            args.window,
+            args.show_uncertainty,
+            not args.no_titles,
         )
     )
 
