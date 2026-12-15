@@ -479,7 +479,7 @@ def plot_trajectories(
             [], [],
             color='#c43232',
             ls=':',
-            label=f'Physical threshold ({safe:g} bar)',
+            label=f'Critical safety threshold ({safe:g} bar)',
         ),
         Line2D(
             [], [],
