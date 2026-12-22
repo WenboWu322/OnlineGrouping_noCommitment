@@ -19,6 +19,11 @@ so that the equivalence can be checked rather than asserted:
     nondecreasing repaired-indicator pins the pressure at ``p_bar`` from the
     completion of a repair onwards.
 
+The cross-type exclusion of eq. (state-mutex) is on by default (``mutex``): a
+compartment never carries a GR and a repair at the same time, as the duration
+assumption of the chapter states.  With the durations of the parameter table it
+is never binding at the optimum, which ``check_ch4_model.py`` verifies.
+
 The solver is HiGHS through ``highspy``; Gurobi is used when an unrestricted
 licence is available (the restricted licence in this environment refuses
 models beyond 2000 rows or columns).
@@ -292,14 +297,17 @@ class Plan:
 # --------------------------------------------------------------------------
 
 def build_model(inst: Instance, params: SchedParams, *, compact: bool = True,
-                drop_form: str = 'two_row') -> MILP:
+                drop_form: str = 'two_row', mutex: bool = True) -> MILP:
     """Rows and columns of the chapter model (see module docstring).
 
     ``compact`` chooses the sliding-window reading of the no-overlap
     constraints instead of the pairwise one; ``drop_form`` chooses the
     two-row reading of the leakage linearisation instead of the Big-M
     selector form.  Both pairs are equivalent, as ``check_ch4_model.py``
-    verifies; the defaults are what the study solves.
+    verifies; the defaults are what the study solves.  ``mutex`` adds the
+    chapter's cross-type exclusion, which keeps a compartment from carrying a
+    refilling and a repair at the same time; ``check_ch4_model.py`` verifies
+    that it never binds at the optimum for the parameters of the chapter.
     """
     I, T, P = inst.I, inst.T, params
     m = MILP()
@@ -410,6 +418,16 @@ def build_model(inst: Instance, params: SchedParams, *, compact: bool = True,
                 for tp in range(t + 1, min(t + P.d_re, T)):
                     m.add_row(Expr.var(u_re[i, t]) + Expr.var(u_re[i, tp]), hi=1.0)
 
+    # eq. (state-mutex): a compartment carries one intervention at a time,
+    # whatever its type, as promised by the duration assumption of the chapter.
+    # Written on the start variables, exactly as in the chapter, so it is
+    # identical under both readings of the same-type no-overlap block.
+    if mutex:
+        for i in range(I):
+            for t in range(T):
+                for tp in range(max(0, t - P.d_re + 1), min(t + P.d_gr, T)):
+                    m.add_row(Expr.var(u_gr[i, t]) + Expr.var(u_re[i, tp]), hi=1.0)
+
     # operational refilling criterion
     for i in range(I):
         for t in range(1, T + 1):
@@ -453,7 +471,7 @@ def build_model(inst: Instance, params: SchedParams, *, compact: bool = True,
 def solve_scheduling(inst: Instance, params: SchedParams, *, compact: bool = True,
                      time_limit: float = 120.0, backend: str = 'auto',
                      tie_break_leakage: bool = True,
-                     drop_form: str = 'two_row') -> Plan:
+                     drop_form: str = 'two_row', mutex: bool = True) -> Plan:
     """Two-stage solve: minimum cost, then minimum leakage among cost optima.
 
     ``compact`` and ``drop_form`` select between the equivalent writings of
@@ -462,7 +480,8 @@ def solve_scheduling(inst: Instance, params: SchedParams, *, compact: bool = Tru
     I, T, P = inst.I, inst.T, params
     plan = Plan(cap_kg=q_bar(P, I, T), backend=backend)
 
-    model = build_model(inst, params, compact=compact, drop_form=drop_form)
+    model = build_model(inst, params, compact=compact, drop_form=drop_form,
+                        mutex=mutex)
     plan.n_rows, plan.n_cols = model.n_rows, model.n_cols
     obj, x, dt, status, gap = solve(model, time_limit=time_limit, backend=backend)
     plan.seconds = dt
@@ -476,7 +495,7 @@ def solve_scheduling(inst: Instance, params: SchedParams, *, compact: bool = Tru
         # the leakage tie break is only meaningful once the cost is proven
         # optimal; on a time-limited run the incumbent plan is reported as it
         # stands
-        model2 = build_model(inst, params, compact=compact)
+        model2 = build_model(inst, params, compact=compact, mutex=mutex)
         # fix the cost: rows of model2 mirror model1 columns exactly
         cost_terms = Expr()
         for j, c in enumerate(model2.cost):
@@ -593,7 +612,7 @@ def leakage_from_paths(paths: np.ndarray, params: SchedParams) -> float:
 
 
 def solve_min_leakage(inst: Instance, params: SchedParams, *,
-                      time_limit: float = 120.0) -> Plan:
+                      time_limit: float = 120.0, mutex: bool = True) -> Plan:
     """Smallest leaked mass this instance admits, allowance aside.
 
     The companion model of the published work: same constraints, objective
@@ -605,7 +624,7 @@ def solve_min_leakage(inst: Instance, params: SchedParams, *,
     I, T, P = inst.I, inst.T, params
     plan = Plan(cap_kg=q_bar(P, I, T), backend='min_leakage')
     # the cap is what this value is meant to test, so it is left out
-    model = build_model(inst, replace(params, q_multiplier=None))
+    model = build_model(inst, replace(params, q_multiplier=None), mutex=mutex)
     plan.n_rows, plan.n_cols = model.n_rows, model.n_cols
     for j in range(model.n_cols):          # cost off, mass on
         model.cost[j] = 0.0

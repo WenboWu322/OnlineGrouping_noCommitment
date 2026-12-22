@@ -6,6 +6,8 @@ Two kinds of check.
 Model claims, verified by solving small instances:
     * the pairwise and the sliding-window readings of the no-overlap
       constraints give the same cost;
+    * the cross-type exclusion of eq. (state-mutex) is stated but never
+      binding at the optimum of the instances solved here;
     * the one-row leakage linearisation and the Big-M selector form give the
       same cost;
     * the loose Big-M of the parameter table and a tight one give the same
@@ -27,7 +29,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from online_grouping.ch4 import (SchedParams, make_instance, q_bar,
+from online_grouping.ch4 import (SchedParams, build_model, make_instance, q_bar,
                                  solve_scheduling)
 
 RESULTS = Path('results/ch4')
@@ -146,12 +148,69 @@ def main_grid() -> None:
         print(f'  |I|={I}: ' + ', '.join(f'|T|={T}: {m:g}' for T, m in seq))
 
 
+def mutex_check() -> None:
+    """The cross-type exclusion of eq. (state-mutex) is stated but not binding.
+
+    With the durations of the parameter table (d_GR = 1, d_RE = 3) a refilling
+    that overlaps a repair is dominated by the repair alone, so the constraint
+    removes no optimal plan.  The check solves the same instances with and
+    without it and compares the two only where both runs are proven optimal; on a
+    time-limited run the incumbent reported without the exclusion can be worse, as
+    the exclusion tightens the relaxation.
+    """
+    print('cross-type exclusion eq. (state-mutex) (small instances, solved here)')
+
+    def overlaps(pl) -> int:
+        busy: dict[int, list[tuple[str, set[int]]]] = {}
+        for (i, t) in pl.gr:
+            busy.setdefault(i, []).append(('GR', set(range(t, t + BASE.d_gr))))
+        for (i, t) in pl.re:
+            busy.setdefault(i, []).append(('RE', set(range(t, t + BASE.d_re))))
+        return sum(1 for jobs in busy.values() for a, b in _pairs(jobs)
+                   if a[0] != b[0] and (a[1] & b[1]))
+
+    for I, T in ((3, 15), (4, 20), (5, 30)):
+        inst = make_instance(1, I, T)
+        with_m = solve_scheduling(inst, BASE, time_limit=120)
+        without = solve_scheduling(inst, BASE, time_limit=120, mutex=False)
+        proven = (all(c == '0' for c in with_m.status.split('+'))
+                  and all(c == '0' for c in without.status.split('+')))
+        if proven and with_m.cost is not None and without.cost is not None:
+            check(abs(with_m.cost - without.cost) < TOL,
+                  f'I={I} T={T}: exclusion changes nothing, cost {with_m.cost} '
+                  f'with / {without.cost} without')
+        else:
+            # a time-limited run reports an incumbent, not a proven optimum, and
+            # the exclusion tightens the relaxation, so its incumbent can be the
+            # better of the two; only equal proven optima prove non-bindingness
+            print(f'  info  I={I} T={T}: time-limited '
+                  f'({with_m.status}/{without.status}), incumbent {with_m.cost} '
+                  f'with / {without.cost} without the exclusion')
+        check(overlaps(without) == 0,
+              f'I={I} T={T}: the model without the exclusion also returns no '
+              f'overlapping GR/RE pair ({overlaps(without)} found)')
+        rows = sum(len(range(max(0, t - BASE.d_re + 1), min(t + BASE.d_gr, T)))
+                   for _ in range(I) for t in range(T))
+        m_on = build_model(inst, BASE)
+        m_off = build_model(inst, BASE, mutex=False)
+        check(m_on.n_rows - m_off.n_rows == rows,
+              f'I={I} T={T}: the exclusion costs {rows} rows '
+              f'({m_off.n_rows} -> {m_on.n_rows})')
+
+
+def _pairs(jobs):
+    for a in range(len(jobs)):
+        for b in range(a + 1, len(jobs)):
+            yield jobs[a], jobs[b]
+
+
 def main() -> int:
     if not RESULTS.exists():
         print(f'no results in {RESULTS}; run run_ch4_experiments.py first')
         return 1
     if '--fast' not in sys.argv:
         model_equivalence()
+        mutex_check()
     main_grid()
     print()
     if failures:

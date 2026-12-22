@@ -178,12 +178,16 @@ def read_csv(path: Path) -> list[dict]:
 
 
 def main() -> None:
+    global OUT
     ap = argparse.ArgumentParser()
     ap.add_argument('--quick', action='store_true')
     ap.add_argument('--workers', type=int, default=4)
     ap.add_argument('--experiments', default='main,scale,leakfloor,sensitivity')
+    ap.add_argument('--out', default=str(OUT),
+                    help='results directory; a fresh directory recomputes every cell')
     args = ap.parse_args()
 
+    OUT = Path(args.out)
     wanted = args.experiments.split(',')
     OUT.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
