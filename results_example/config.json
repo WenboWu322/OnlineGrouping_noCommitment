@@ -2,7 +2,7 @@
   "assets": 30,
   "days": 181,
   "horizon": 181,
-  "seed": 9,
+  "seed": 12,
   "variant": "C_high_uniform",
   "p_trigger": 3.2,
   "p_safe": 3.0,
