@@ -349,11 +349,15 @@ def figure(cfg, hist, pred, series, out_pdf: Path, capture_day: int,
              label='observation reported to the operator')
     ax1.plot(x, estc, color='C0', lw=1.2, label='filtered estimate')
     ax1.axhline(s.p_ref, color='0.4', lw=0.9, ls='--')
-    ax1.axhline(s.p_min, color='crimson', lw=0.9, ls='-.')
+    ax1.axhline(s.p_plan, color='crimson', lw=0.9, ls='-.')
+    ax1.axhline(s.p_min, color='crimson', lw=0.7, ls=(0, (1, 2)), alpha=0.75)
     ax1.text(hi - 0.3, s.p_ref + 0.007, r'$p^{\mathrm{ref}}$', ha='right',
              fontsize=8, color='0.35')
-    ax1.text(hi - 0.3, s.p_min + 0.007, r'$p^{\mathrm{plan}}=\underline{p}$',
-             ha='right', fontsize=8, color='crimson')
+    ax1.text(hi - 0.3, s.p_plan + 0.007, r'$p^{\mathrm{plan}}$', ha='right',
+             fontsize=8, color='crimson')
+    if s.p_margin > 0:
+        ax1.text(hi - 0.3, s.p_min - 0.014, r'$\underline{p}$', ha='right',
+                 fontsize=8, color='crimson')
 
     # the prediction of the decision day shown
     leads = np.arange(len(pred['mean']))
@@ -559,8 +563,9 @@ def facts(cfg, hist, pred, pmec, window) -> dict:
     return dict(
         policy=POLICY, T=s.T, L_win=s.L_win, L_per=cfg.policy.replan_max_interval,
         lead_days=s.lead_days,
-        p_ref=s.p_ref, p_plan=s.p_min, epsilon=s.epsilon,
-        delta_adv=s.delta_adv, delta_delay=s.delta_delay, K_clus=s.K_clus,
+        p_ref=s.p_ref, p_plan=s.p_plan, epsilon=s.epsilon,
+        p_margin=s.p_margin, delta_adv=s.delta_adv, delta_delay=s.delta_delay,
+        K_clus=s.K_clus,
         pmec=pmec,
         # A compartment becomes a candidate, that is, acquires a predicted
         # reference date, before its task is opened: while that date still lies

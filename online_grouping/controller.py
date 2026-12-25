@@ -116,8 +116,10 @@ class FilterForecaster(Forecaster):
         if kappa is None:
             return process.deterministic_deadline_lead(
                 float(st[0][0]), float(st[0][1]), s.p_min, self._max_lead(day))
+        # Chapter 6 plans against the planning level p_plan = p_min + p_margin,
+        # not against the critical level itself.
         first, last = process.risk_deadline_lead(
-            st[0], st[1], s.p_min, kappa, self.cfg.policy.q_p,
+            st[0], st[1], s.p_plan, kappa, self.cfg.policy.q_p,
             self.cfg.policy.q_alpha, self._max_lead(day))
         return None if first is None else (last if last is not None
                                            else self._max_lead(day))
@@ -460,7 +462,9 @@ class OnlineRunner:
                 task = PendingTask(task_id=key, pmec=pmec, cycle=cycle,
                                    created_day=0, tau0=int(round(tau)))
                 task.deadline = min(int(round(tau)) + s.delta_delay,
-                                    int(round(tau + (s.p_ref - s.p_min) / rate)))
+                                    int(round(tau + (s.p_ref - s.p_plan) / rate))) \
+                    if s.delta_delay is not None else \
+                    int(round(tau + (s.p_ref - s.p_plan) / rate))
                 self.pending[key] = task
                 self.res.task_log.append(dict(day=0, action='task_added',
                                               task_id=key, pmec=pmec))
@@ -542,7 +546,8 @@ class OnlineRunner:
             if self.strategy.window == 'nominal':
                 lead -= s.delta_safe
             physical = min(s.T, day + max(lead, 0))
-        alarm_bound = None if tau0 is None else tau0 + s.delta_delay
+        alarm_bound = None if (tau0 is None or s.delta_delay is None) \
+            else tau0 + s.delta_delay
         if physical is None:
             return alarm_bound
         if alarm_bound is None:
