@@ -97,7 +97,7 @@ def write_all(out: Path, cfg: Config, res, runner: Recording,
     (out / 'config.json').write_text(json.dumps(dict(
         assets=s.n_pmec, days=s.T + 1, horizon=s.T + 1, seed=seed,
         variant=variant,
-        p_trigger=s.p_ref, p_safe=s.p_min, p_plan=s.p_plan, reset_pressure=s.p_nom,
+        p_trigger=s.p_ref, p_safe=s.p_min, p_plan=s.p_min, reset_pressure=s.p_nom,
         epsilon=s.epsilon, max_advance_days=s.delta_adv,
         max_delay_days=s.delta_delay, capacity=s.K_clus,
         window_days=s.L_win, lead_days=s.lead_days,

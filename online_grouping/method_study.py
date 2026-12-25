@@ -444,6 +444,8 @@ def main() -> None:
         tables, figures = Path(args.tables), Path(args.figures)
         tables.mkdir(parents=True, exist_ok=True)
         figures.mkdir(parents=True, exist_ok=True)
+    tables.mkdir(parents=True, exist_ok=True)
+    figures.mkdir(parents=True, exist_ok=True)
     n_seeds = len({int(r['seed']) for r in runs})
     if args.panels:
         figure_panels(agg, costs, figures if write_artifacts else Path('.'))

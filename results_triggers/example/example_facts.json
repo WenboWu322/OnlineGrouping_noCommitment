@@ -4,70 +4,70 @@
  "L_win": 10,
  "T": 180,
  "candidate_day": 23,
- "capture_day": 35,
+ "capture_day": 29,
  "changes": [
   {
-   "day": 35,
-   "new": 37,
+   "day": 29,
+   "new": 34,
    "old": 35
   }
  ],
  "cluster": [
-  "PMEC_004",
   "PMEC_006",
   "PMEC_012",
   "PMEC_014",
   "PMEC_015",
-  "PMEC_026"
+  "PMEC_018",
+  "PMEC_027"
  ],
  "cluster_detail": [
   {
+   "created_day": 23,
+   "notice": 5,
+   "pmec": "PMEC_018",
+   "reference_hat": 30
+  },
+  {
+   "created_day": 23,
+   "notice": 5,
+   "pmec": "PMEC_027",
+   "reference_hat": 29
+  },
+  {
    "created_day": 25,
-   "notice": 2,
+   "notice": 5,
    "pmec": "PMEC_014",
+   "reference_hat": 34
+  },
+  {
+   "created_day": 27,
+   "notice": 5,
+   "pmec": "PMEC_006",
    "reference_hat": 35
   },
   {
    "created_day": 27,
-   "notice": 2,
-   "pmec": "PMEC_006",
-   "reference_hat": 36
-  },
-  {
-   "created_day": 27,
-   "notice": 2,
+   "notice": 5,
    "pmec": "PMEC_015",
    "reference_hat": 37
   },
   {
    "created_day": 28,
-   "notice": 2,
+   "notice": 5,
    "pmec": "PMEC_012",
    "reference_hat": 37
-  },
-  {
-   "created_day": 30,
-   "notice": 2,
-   "pmec": "PMEC_026",
-   "reference_hat": 38
-  },
-  {
-   "created_day": 32,
-   "notice": 2,
-   "pmec": "PMEC_004",
-   "reference_hat": 40
   }
  ],
  "created_day": 23,
- "deadline_at_capture": 62,
+ "deadline_at_capture": 40,
  "deadline_real": null,
  "delta_adv": 3,
- "delta_delay": null,
- "earliest_at_capture": 35,
+ "delta_delay": 5,
+ "earliest_at_capture": 32,
  "epsilon": 0.05,
- "exec_day": 37,
+ "exec_day": 34,
  "first_plan_day": 28,
- "latest_in_window_at_capture": 44,
+ "latest_in_window_at_capture": 38,
  "lead_days": 0,
  "lifecycle": [
   {
@@ -112,88 +112,104 @@
   },
   {
    "action": "task_added",
-   "day": 90
+   "day": 86
   },
   {
    "action": "task_removed",
-   "day": 90,
+   "day": 86,
    "reason": "outside_horizon"
   },
   {
    "action": "task_added",
-   "day": 91
+   "day": 87
   },
   {
    "action": "task_added",
-   "day": 150
+   "day": 147
   },
   {
    "action": "task_removed",
-   "day": 150,
+   "day": 147,
    "reason": "outside_horizon"
   },
   {
    "action": "task_added",
-   "day": 151
+   "day": 148
+  },
+  {
+   "action": "task_removed",
+   "day": 148,
+   "reason": "outside_horizon"
+  },
+  {
+   "action": "task_added",
+   "day": 149
   }
  ],
  "n_changes_pmec": 1,
- "n_solves_run": 27,
+ "n_solves_run": 28,
  "noise": {
-  "max_abs_dev": 0.01587,
-  "mean_abs_dev": 0.00594,
-  "n_days": 31,
+  "max_abs_dev": 0.01511,
+  "mean_abs_dev": 0.00574,
+  "n_days": 28,
   "n_missing": 5,
   "quantisation": 0.01,
   "sigma_measurement": 0.008
  },
  "notice_days": null,
  "opened_day": 27,
- "p_hat_at_exec": 3.1899701764939485,
- "p_margin": 0.05,
- "p_plan": 3.05,
+ "p_hat_at_exec": 3.201315733505749,
+ "p_plan": 3.0,
  "p_ref": 3.2,
- "p_true_at_exec": 3.197355101140827,
+ "p_true_at_exec": 3.211981457292584,
  "plan_at_capture": 35,
  "plan_at_first": 35,
- "plan_before_capture": 35,
+ "plan_before_capture": null,
  "plan_series": {
-  "155": 159,
-  "156": 159,
-  "157": 159,
-  "158": 159,
+  "150": 156,
+  "151": 156,
+  "152": 156,
+  "153": 156,
+  "154": 156,
+  "155": 156,
   "28": 35,
-  "29": 35,
-  "30": 35,
-  "31": 35,
-  "32": 35,
-  "33": 35,
-  "34": 35,
-  "35": 37,
-  "36": 37,
-  "91": 97,
-  "92": 97,
-  "93": 97,
-  "94": 97,
-  "95": 97,
-  "96": 97
+  "29": 34,
+  "30": 34,
+  "31": 34,
+  "32": 34,
+  "33": 34,
+  "87": 94,
+  "88": 94,
+  "89": 94,
+  "90": 94,
+  "91": 94,
+  "92": 94,
+  "93": 94
  },
  "pmec": "PMEC_006",
  "policy": "S5_proposed",
- "realised_reference": 36,
+ "realised_reference": 35,
  "reasons_while_task": {
   "28": "periodic",
-  "35": "periodic"
+  "29": "unsafe"
  },
- "sd_at_exec": 0.0038756024389300795,
+ "sd_at_exec": 0.004553024049138191,
  "seed": 13,
  "solve_days_while_task": [
   28,
-  35
+  29
  ],
  "solves_while_task": 2,
- "tau0_at_capture": 36,
+ "tau0_at_capture": 35,
  "this_task_unsafe": false,
- "unsafe_tasks_at_capture": [],
+ "unsafe_tasks_at_capture": [
+  {
+   "deadline": 34,
+   "overrun": 1,
+   "planned": 35,
+   "pmec": "PMEC_027",
+   "tau0": 29
+  }
+ ],
  "variant": "C_high_uniform"
 }

@@ -59,17 +59,12 @@ class ScenarioConfig:
     p_nom: float = 3.5                 # p_bar   restored by a GR intervention
     p_ref: float = 3.2                 # p^ref   refilling alarm threshold
     p_min: float = 3.0                 # p_under minimum admissible pressure
-    p_margin: float = 0.05             # m, Chapter 6 planning margin above p_under
 
     # --- task-window and grouping parameters (Ch.5 tab:grouping-experiment) --
     L_win: int = 10                    # window length, days
     delta_adv: int = 3                 # maximum permitted advancement, days
     delta_safe: int = 2                # safety margin before p_min, days
-    # No fixed lag of a routine GR behind its alarm is part of the Chapter 6
-    # model: the late limit comes from the chance constraint alone.  The field is
-    # kept so an older configuration stays reproducible; None means the rule is
-    # not applied.
-    delta_delay: int | None = None     # maximum lag of a routine GR behind the alarm
+    delta_delay: int = 5               # maximum lag of a routine GR behind the alarm
     K_clus: int = 10                   # cluster capacity, tasks per day
     c_set: float = 100.0               # setup cost per activated cluster
     eta_minus: float = 5.0             # penalty per day of advancement
@@ -96,16 +91,6 @@ class ScenarioConfig:
     def kappa(self) -> float:
         """Standard-normal quantile z_{1-epsilon} used by the window bound."""
         return float(norm.ppf(1.0 - self.epsilon))
-
-    @property
-    def p_plan(self) -> float:
-        """Planning level p_plan = p_min + p_margin, Chapter 6 section 6.5.2.
-
-        The chance constraint keeps the predicted pressure above this level, not
-        above p_min itself; p_margin is an operating choice, set to 0.05 bar in
-        the study.  Physical exposure measures still use p_min.
-        """
-        return self.p_min + self.p_margin
 
     def alpha_range(self) -> tuple[float, float]:
         return (self.alpha_low, self.alpha_high)
@@ -209,11 +194,7 @@ class Config:
             raise ValueError('epsilon must lie in (0, 0.5).')
         if not s.p_min < s.p_ref < s.p_nom:
             raise ValueError('Require p_min < p_ref < p_nom.')
-        if s.p_margin < 0:
-            raise ValueError('p_margin must be non-negative.')
-        if not s.p_min <= s.p_plan < s.p_ref:
-            raise ValueError('Require p_min <= p_plan < p_ref, i.e. m < p_ref - p_min.')
-        if s.delta_delay is not None and s.delta_delay < 0:
+        if s.delta_delay < 0:
             raise ValueError('delta_delay must be non-negative.')
         if s.lead_days < 0 or s.delta_adv < 0 or s.delta_safe < 0:
             raise ValueError('lead_days, delta_adv and delta_safe must be non-negative.')
@@ -258,9 +239,7 @@ class Config:
         return self.days if self.days is not None else self.scenario.T
 
     def to_dict(self) -> dict:
-        d = asdict(self.scenario)
-        d['p_plan'] = self.scenario.p_plan      # the property is not a field
-        return {'scenario': d, 'policy': asdict(self.policy),
+        return {'scenario': asdict(self.scenario), 'policy': asdict(self.policy),
                 'seed': self.seed, 'days': self.days}
 
     def write(self, directory: Path) -> None:
