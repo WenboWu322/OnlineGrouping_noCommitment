@@ -121,13 +121,8 @@ class FilterForecaster(Forecaster):
         first, last = process.risk_deadline_lead(
             st[0], st[1], s.p_plan, kappa, self.cfg.policy.q_p,
             self.cfg.policy.q_alpha, self._max_lead(day))
-        if first is None:
-            # The bound is already violated on the decision day.  This is not
-            # "nothing known about the limit": it is "no admissible day left", so
-            # the last day the task may use is today.  Reported as a lead of -1 so
-            # that _deadline can act on it; None is reserved for "no estimate yet".
-            return -1
-        return last if last is not None else self._max_lead(day)
+        return None if first is None else (last if last is not None
+                                           else self._max_lead(day))
 
     def horizon_entry(self, pmec, day, lead_end, kappa):
         st = self._state(pmec)
